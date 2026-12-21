@@ -1,0 +1,227 @@
+// auto-network-design — Exigences système (première version)
+// Spécif écrit À NEUF (pas de code existant) : chaque exigence cite le critère d'acceptation (AC-…) du PRD
+// qu'elle réalise, et porte la mention « à construire » tant qu'aucune issue ne la décrit encore.
+// Le système nommé dans les énoncés est « auto-network-design » : la bibliothèque cljc d'évaluation TACTIQUE
+// de réseaux logistiques (distribution). Elle délègue le déroulé de simulation à auto-sim et l'aléa / les
+// graines à auto-opti, par des ports de fonctions (comme auto-sim avec AleaEtLois).
+// On dit « map » (jamais « carte ») et « réplication » (jamais « répétition »).
+// Contextes : Réseau (NET), Stocks (STK), Demande (DEM), Transport et reroutage (TRA), Scénario (SCE),
+// Évaluation (EVA), exigences non fonctionnelles (NFR).
+
+// -----------------------------------------------------------------------------
+// Réseau
+// -----------------------------------------------------------------------------
+
+requirements "Réseau : topologie et produits" scoped-to Reseau {
+  prd-source "auto_network_design.prd"
+
+  REQ-NET-001 "Modèle de réseau construit par les données et un registre" : event-driven
+    source "AC-001-01 ; à construire"
+    :: "Convention Automaton : changer de réseau se fait par les données, pas par le code"
+    "Quand un utilisateur fournit les centres, arcs, clients et références (avec leur famille),
+     auto-network-design doit construire un modèle de réseau à partir d'une map de paramètres et d'un registre."
+    priority must
+
+  REQ-NET-002 "Arc porteur d'un délai (loi) et d'un coût" : ubiquitous
+    source "AC-001-01"
+    "Un arc relie deux centres ou un centre à un client ; il doit porter un délai sous forme de loi de
+     probabilité (ValeurAleatoire, type d'auto-opti) et un coût de transport."
+    priority must
+
+  REQ-NET-003 "Modèle validé avant toute évaluation" : unwanted
+    depends-on REQ-NET-001
+    source "convention Automaton (validation Malli)"
+    :: "Une donnée mal formée ne produit rien et est signalée, pas d'échec obscur plus loin"
+    "Si le modèle de réseau est invalide (arc dont une extrémité est inconnue, client non rattaché à un centre,
+     référence sans famille…), alors auto-network-design doit le refuser avec des erreurs explicites, avant
+     toute simulation."
+    priority must
+
+  REQ-NET-004 "Références rattachées à une famille" : ubiquitous
+    source "AC-001-02"
+    "Chaque référence doit appartenir à une famille de produits. L'ensemble des familles est PROVISOIRE
+     (poudres, agrégats) et à confirmer."
+    priority should
+}
+
+// -----------------------------------------------------------------------------
+// Stocks et réapprovisionnement
+// -----------------------------------------------------------------------------
+
+requirements "Stocks et réapprovisionnement" scoped-to Stocks {
+  prd-source "auto_network_design.prd"
+
+  REQ-STK-001 "Stock et stock de sécurité par (centre, référence)" : ubiquitous
+    source "AC-001-02"
+    "Chaque centre doit tenir une position de stock et un stock de sécurité pour chacune des références qu'il gère."
+    priority must
+
+  REQ-STK-002 "Réapprovisionnement sur point de commande" : event-driven
+    depends-on REQ-STK-001
+    source "AC-003-01 ; à construire"
+    "Quand la position de stock d'une (centre, référence) passe sous son seuil, auto-network-design doit
+     déclencher une commande d'une quantité fixe auprès du centre amont, acheminée par une route (REQ-TRA-002)."
+    priority must
+
+  REQ-STK-003 "Seuil = demande pendant le délai + stock de sécurité" : ubiquitous
+    depends-on REQ-STK-002
+    source "AC-003-01"
+    :: "Politique de réappro retenue au cadrage ; la méthode de calcul du stock de sécurité reste à préciser"
+    "Le seuil de commande doit couvrir la demande anticipée pendant le délai de réapprovisionnement, plus le
+     stock de sécurité."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Demande
+// -----------------------------------------------------------------------------
+
+requirements "Demande" scoped-to Demande {
+  prd-source "auto_network_design.prd"
+
+  REQ-DEM-001 "Demande réalisée = prévision journalière + erreur aléatoire" : ubiquitous
+    source "AC-002-01 ; à construire"
+    "La demande réalisée d'un (client, référence, jour) doit être la prévision de ce jour plus une erreur tirée
+     d'une loi de probabilité."
+    priority must
+
+  REQ-DEM-002 "Demande reproductible à graine fixée" : ubiquitous
+    depends-on REQ-DEM-001
+    source "AC-002-01"
+    "À graine fixée, la suite des demandes réalisées doit être identique d'une exécution à l'autre (rejouabilité)."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Transport et reroutage
+// -----------------------------------------------------------------------------
+
+requirements "Transport et reroutage" scoped-to Transport {
+  prd-source "auto_network_design.prd"
+
+  REQ-TRA-001 "Délai de transport aléatoire, modifié par les perturbations" : event-driven
+    source "AC-004-01 ; à construire"
+    "Quand une commande emprunte un arc, son délai effectif doit être tiré de la loi de délai de l'arc, puis
+     modifié par l'effet des perturbations actives sur cet arc (REQ-SCE-002)."
+    priority must
+
+  REQ-TRA-002 "Reroutage par plan ordonné, choix figé au départ" : event-driven
+    source "AC-005-01 ; à construire"
+    :: "Niveau tactique : une règle du modèle, pas une optimisation du chemin en temps réel"
+    "Quand une commande part, auto-network-design doit retenir la première route utilisable du plan de routage
+     (principale, puis routes de secours dans l'ordre) dont aucun arc n'est bloqué. Ce choix est figé au départ :
+     un transport déjà parti ne change pas de route et subit le blocage survenu en chemin."
+    priority must
+
+  REQ-TRA-003 "Aucune route utilisable au départ → backorder" : unwanted
+    depends-on REQ-TRA-002
+    source "AC-005-02"
+    "Si aucune route du plan n'est utilisable au moment du départ, alors la commande doit rester en attente
+     (backorder) et alimenter les ruptures et les retards."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Scénario de perturbation
+// -----------------------------------------------------------------------------
+
+requirements "Scénario de perturbation" scoped-to Scenario {
+  prd-source "auto_network_design.prd"
+
+  REQ-SCE-001 "Perturbations décrites à l'avance sur les arcs" : ubiquitous
+    source "AC-006-01 ; à construire"
+    "Un scénario doit être un jeu de perturbations posées à l'avance, chacune visant un arc sur une fenêtre de
+     temps [début, fin] avec un effet : ralentissement (délai multiplié par un facteur) ou blocage (arc
+     inutilisable)."
+    priority must
+
+  REQ-SCE-002 "Effet appliqué pendant la fenêtre d'activité" : state-driven
+    depends-on REQ-SCE-001
+    source "AC-004-01, AC-006-01"
+    "Pendant la fenêtre d'une perturbation active, l'arc visé doit subir son effet : délai multiplié par le
+     facteur en cas de ralentissement, ou arc indisponible pour tout nouveau départ en cas de blocage."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Évaluation (délègue à auto-sim / auto-opti)
+// -----------------------------------------------------------------------------
+
+requirements "Évaluation" scoped-to Evaluation {
+  prd-source "auto_network_design.prd"
+
+  REQ-EVA-001 "Évaluer un scénario sur N réplications" : event-driven
+    source "AC-007-02 ; à construire"
+    "Quand un utilisateur lance une évaluation (réseau donné, scénario donné, nombre N de réplications),
+     auto-network-design doit exécuter les N réplications et rendre les indicateurs."
+    priority must
+
+  REQ-EVA-002 "Indicateurs rendus en distribution" : ubiquitous
+    depends-on REQ-EVA-001
+    source "AC-007-02"
+    :: "La robustesse se lit sur la dispersion, pas sur une valeur unique"
+    "Chaque indicateur doit être rendu EN DISTRIBUTION sur les réplications, et non en valeur ponctuelle."
+    priority must
+
+  REQ-EVA-003 "Jeu d'indicateurs" : ubiquitous
+    depends-on REQ-EVA-001
+    source "AC-007-01"
+    "auto-network-design doit rendre au moins : taux de service ; coût de stock ; coût de transport ; ruptures ;
+     retards générés ; temps de rétablissement (résilience) ; recours aux routes de secours (nombre + surcoût)."
+    priority must
+
+  REQ-EVA-004 "Rupture = événement à coût séparé" : ubiquitous
+    depends-on REQ-EVA-003
+    source "AC-007-03"
+    "La rupture doit être un événement à part entière (intensité, quantité manquante, durée) ; son coût est
+     calculé à côté, sans être confondu avec la mesure du taux de service."
+    priority must
+
+  REQ-EVA-005 "Indicateurs consultables en agrégat ET ventilables par axe" : ubiquitous
+    depends-on REQ-EVA-002
+    source "AC-007-04"
+    :: "Réalise le job « comprendre le comportement du réseau » : expliquer, pas seulement constater"
+    "Chaque indicateur doit être consultable en agrégat et décomposable selon des axes de ventilation. L'ensemble
+     des axes est PROVISOIRE (centre, arc, référence, période) et à préciser lors du détail."
+    priority should
+
+  REQ-EVA-006 "Exécution déléguée à auto-sim, graines à auto-opti" : ubiquitous
+    source "à construire ; auto-sim (MoteurDeSimulation), auto-opti (REQ-GRA / réplications)"
+    :: "Même motif qu'auto-sim avec AleaEtLois : un port de fonctions, pas une dépendance dans l'autre sens"
+    "auto-network-design doit déléguer le déroulé jour-par-jour et l'enchaînement des réplications au moteur
+     auto-sim, et la dérivation des graines indépendantes à auto-opti, à travers des ports de fonctions."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Exigences non fonctionnelles
+// -----------------------------------------------------------------------------
+
+requirements "Exigences non fonctionnelles" scoped-to NFR {
+  prd-source "auto_network_design.prd"
+
+  REQ-NFR-001 "Portabilité JVM/JS à graine fixée" : ubiquitous
+    "auto-network-design doit être écrit en cljc et produire, à graine fixée, les mêmes résultats sur JVM et JS."
+    priority must
+
+  REQ-NFR-002 "Registres ouverts (motif Automaton)" : ubiquitous
+    "Les comportements variables (lois, politiques de réappro, règles de routage, indicateurs) doivent être
+     portés par des registres que l'utilisateur enrichit, sans modifier le cœur."
+    priority must
+
+  REQ-NFR-003 "Bibliothèque, pas framework" : ubiquitous
+    "auto-network-design doit s'assembler à partir de briques appelées par l'utilisateur, sans imposer de flot
+     de contrôle ni appliquer de décision non demandée explicitement."
+    priority must
+
+  REQ-NFR-004 "Sens des dépendances : auto-network-design → auto-sim → auto-opti" : ubiquitous
+    "auto-network-design doit dépendre d'auto-sim et d'auto-opti ; ni auto-sim ni auto-opti ne doivent dépendre
+     d'auto-network-design."
+    priority must
+
+  REQ-NFR-005 "Échelle et horizon tactiques" : ubiquitous
+    :: "Cadrage : réseau de taille européenne, délais de l'ordre de la semaine à quelques mois"
+    "Le pas de temps doit être la journée (pas de granularité infra-journalière) ; l'échelle et l'horizon visés
+     sont tactiques, pas du temps réel ni de l'ordonnancement fin."
+    priority should
+}
