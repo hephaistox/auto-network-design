@@ -39,16 +39,14 @@ requirements "Réseau : topologie et produits" scoped-to Reseau {
      famille connue."
     priority must
 
-  REQ-NET-004 "Réseau multi-échelon ; clients rattachés à un centre" : ubiquitous
+  REQ-NET-004 "Réseau multi-échelon (graphe) ; client = feuille servie par un centre" : ubiquitous
     depends-on REQ-NET-001
     source "AC-001-01 ; cadrage"
     "Le réseau doit être un GRAPHE multi-échelon : les flux principaux forment un arbre amont→aval (un centre
      servant d'autres centres et/ou des clients), complété par des liaisons de secours (REQ-TRA-002) qui peuvent
-     le court-circuiter — un centre peut donc être réapprovisionné par plusieurs centres. Chaque client doit être
-     rattaché à (servi par) au moins un centre. Un nœud servi est soit une feuille (client, demande finale) soit
-     un nœud intermédiaire (centre qui reçoit et ré-expédie)."
-    // DOUTE : le cadrage évoque un « client » qui serait lui-même un nœud intermédiaire — à confirmer (un client
-    // peut-il ré-expédier, ou seul un centre le peut-il ?).
+     le court-circuiter — un nœud peut donc être approvisionné par plusieurs centres. Un CLIENT est toujours une
+     feuille (demande finale, jamais de ré-expédition) ; seul un CENTRE peut être un nœud intermédiaire. Chaque
+     client doit être servi par au moins un centre, lequel peut être une feuille ou un nœud intermédiaire."
     priority must
 }
 
@@ -86,6 +84,16 @@ requirements "Stocks et réapprovisionnement" scoped-to Stocks {
     :: "Deux façons complémentaires, au choix de l'utilisateur"
     "Le stock de sécurité doit pouvoir s'exprimer au choix comme une quantité plancher (ne pas descendre sous ce
      stock) ou comme une couverture (un nombre de jours de demande)."
+    priority must
+
+  REQ-STK-005 "Approvisionnement : centre principal + centres de secours ordonnés" : ubiquitous
+    depends-on REQ-STK-002
+    source "cadrage"
+    :: "Même règle partout : pour un client comme pour un centre réapprovisionné"
+    "Chaque nœud servi (client ou centre) doit avoir un centre d'approvisionnement principal et une liste
+     ORDONNÉE de centres de secours. Au départ d'une commande, auto-network-design doit l'émettre depuis le
+     premier centre dont la liaison est utilisable (principal puis secours, dans l'ordre), en puisant dans le
+     stock de ce centre ; le choix est figé au départ (même règle que le routage, REQ-TRA-002)."
     priority must
 }
 

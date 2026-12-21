@@ -22,16 +22,15 @@ organization {
           identifiant : string required
         }
       }
-      value Client :: "Un point de demande rattaché à (servi par) un centre amont" {
+      value Client :: "Un point de demande, TOUJOURS une feuille (jamais de ré-expédition) ; servi par un centre qui, lui, peut être une feuille ou un nœud intermédiaire" {
         fields {
           identifiant : string required
         }
       }
       // Réseau MULTI-ÉCHELON = un GRAPHE : les flux PRINCIPAUX forment un arbre amont→aval, auquel s'ajoutent des
-      // liaisons de SECOURS qui peuvent le court-circuiter — un centre peut donc être réapprovisionné par
-      // plusieurs centres (ce n'est plus un arbre). Un nœud servi est soit une feuille (client, demande finale)
-      // soit un nœud intermédiaire (un centre qui reçoit et ré-expédie). DOUTE : le cadrage évoque un « client »
-      // qui serait lui-même un nœud intermédiaire — à confirmer (un client peut-il ré-expédier ?).
+      // liaisons de SECOURS qui peuvent le court-circuiter — un nœud peut donc être approvisionné par plusieurs
+      // centres (ce n'est plus un arbre). Un CLIENT est toujours une feuille (demande finale) ; seul un CENTRE
+      // peut être un nœud intermédiaire (reçoit et ré-expédie).
       value Arc :: "Une liaison orientée centre→centre ou centre→client ; porte un délai (loi) et un coût de transport" {
         fields {
           origine : string required
@@ -50,6 +49,13 @@ organization {
         poudres :: "Poudres"
         agregats :: "Agrégats"
       }
+      value Approvisionnement :: "Qui approvisionne un nœud servi (client ou centre) : un centre principal + des centres de secours ORDONNÉS. Au départ d'une commande, on prend le premier centre dont la liaison est utilisable, en puisant dans SON stock ; choix figé au départ (même règle que le routage, cf. PlanDeRoutage)" {
+        fields {
+          noeudServi : string required :: "Le client ou le centre approvisionné"
+          principal : string required :: "Centre d'approvisionnement principal"
+          secours : list<string> ordered :: "Centres de secours, essayés dans l'ordre si le principal est inutilisable"
+        }
+      }
     }
 
     // #######################################################################
@@ -63,11 +69,10 @@ organization {
           quantite : decimal required
         }
       }
-      value PolitiqueDeReappro :: "Point de commande : sous le seuil, commander une quantité fixe au centre amont" {
+      value PolitiqueDeReappro :: "Point de commande : sous le seuil, commander une quantité fixe auprès du centre d'approvisionnement (principal ou secours, cf. Approvisionnement)" {
         fields {
           seuil : decimal required :: "Couvre la demande pendant le délai de transport + le stock de sécurité"
           quantiteCommande : decimal required :: "Quantité fixe commandée"
-          centreAmont : string required
           stockDeSecurite : StockDeSecurite required
         }
       }
