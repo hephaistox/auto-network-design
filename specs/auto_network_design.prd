@@ -55,7 +55,8 @@ product AutoNetworkDesign {
   job ComparerDesScenarios {
     persona AnalysteSupplyChain
     statement "Rejouer plusieurs scénarios (dont des blocages) sur un même réseau pour comparer leur
-               impact et l'intérêt des routes de secours."
+               impact et l'intérêt des routes de secours. RELÈVE DU PARCOURS DE SCÉNARIOS (mécanisme
+               distinct de l'évaluation) — HORS v1 : la v1 évalue un scénario à la fois."
     type functional
     importance high
     satisfaction underserved
