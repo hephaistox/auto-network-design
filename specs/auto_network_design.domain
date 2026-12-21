@@ -167,10 +167,10 @@ organization {
     // #######################################################################
     // Évaluation (dépend d'auto-sim / auto-opti)
     // #######################################################################
-    module EvaluationModule :: "Évaluer un scénario par simulation + réplications ; indicateurs en distribution [à construire]" {
+    module EvaluationModule :: "ÉVALUER = mesurer la robustesse d'UN scénario résolu sur N réplications (indicateurs en distribution) ; le PARCOURS de plusieurs scénarios est un autre mécanisme, hors v1 [à construire]" {
       depends on { MoteurDeSimulation, Replications }
 
-      value Evaluation :: "Le résultat d'une évaluation : chaque indicateur EN DISTRIBUTION sur les réplications" {
+      value Evaluation :: "La robustesse d'UN scénario : chaque indicateur EN DISTRIBUTION sur les N réplications du scénario résolu" {
         fields {
           scenario : Scenario required
           nbReplications : int required

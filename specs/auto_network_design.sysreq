@@ -194,18 +194,26 @@ requirements "Scénario de perturbation" scoped-to Scenario {
 
 requirements "Évaluation" scoped-to Evaluation {
   prd-source "auto_network_design.prd"
+  // VOCABULAIRE : « évaluation » = mesurer la ROBUSTESSE d'UN scénario donné (déjà construit), en le RÉSOLVANT
+  // sur N réplications (une graine par réplication, aléa matérialisé en amont) et en rendant ses indicateurs EN
+  // DISTRIBUTION. Une évaluation porte sur UN SEUL scénario. Le PARCOURS DE SCÉNARIOS (explorer / comparer
+  // plusieurs scénarios) est un mécanisme DISTINCT, hors v1 (même couche que la génération de scénarios).
 
-  REQ-EVA-001 "Évaluer un scénario sur N réplications" : event-driven
+  REQ-EVA-001 "Évaluation = robustesse d'UN scénario résolu sur N réplications" : event-driven
     source "AC-007-02 ; à construire"
-    "Quand un utilisateur lance une évaluation (réseau donné, scénario donné, nombre N de réplications),
-     auto-network-design doit exécuter les N réplications et rendre les indicateurs."
+    :: "Un seul scénario par évaluation ; comparer plusieurs scénarios est un autre mécanisme (parcours), hors v1"
+    "Quand un utilisateur demande l'évaluation d'UN scénario donné (réseau donné, scénario déjà construit, nombre
+     N de réplications), auto-network-design doit résoudre ce scénario sur les N réplications (une graine par
+     réplication) et rendre ses indicateurs en distribution. Une évaluation ne porte que sur ce scénario : le
+     parcours de plusieurs scénarios n'en fait pas partie."
     priority must
 
   REQ-EVA-002 "Indicateurs rendus en distribution" : ubiquitous
     depends-on REQ-EVA-001
     source "AC-007-02"
     :: "La robustesse se lit sur la dispersion, pas sur une valeur unique"
-    "Chaque indicateur doit être rendu EN DISTRIBUTION sur les réplications, et non en valeur ponctuelle."
+    "Chaque indicateur doit être rendu EN DISTRIBUTION sur les N réplications du scénario, et non en valeur
+     ponctuelle."
     priority must
 
   REQ-EVA-003 "Jeu d'indicateurs" : ubiquitous
