@@ -3,7 +3,7 @@
 
 organization {
 
-  subdomain Reseau core :: "Topologie du réseau : centres de distribution, arcs, clients, et les produits (familles / références) qui y circulent"
+  subdomain Reseau core :: "Topologie MULTI-ÉCHELON : des centres de distribution reliés par des arcs amont→aval, servant d'autres centres et/ou des clients rattachés ; et les produits (familles / références) qui y circulent"
   subdomain Stocks core :: "Stock et stock de sécurité par centre et référence ; réapprovisionnement par point de commande (seuil = demande pendant le délai + stock de sécurité)"
   subdomain Demande supporting :: "Demande des clients = prévision journalière par (client, référence) + erreur aléatoire"
   subdomain Transport core :: "Acheminement sur les arcs : délai aléatoire, coût ; reroutage par règle (route principale + liste ordonnée de secours, choix au départ)"
@@ -22,11 +22,15 @@ organization {
           identifiant : string required
         }
       }
-      value Client :: "Un point de demande servi par un centre" {
+      value Client :: "Un point de demande rattaché à (servi par) un centre amont" {
         fields {
           identifiant : string required
         }
       }
+      // Réseau MULTI-ÉCHELON : un arbre/DAG de nœuds reliés amont→aval. Un nœud servi est soit une feuille
+      // (client, demande finale) soit un nœud intermédiaire (un centre qui reçoit et ré-expédie). DOUTE : le
+      // cadrage évoque un « client » qui serait lui-même un nœud intermédiaire — à confirmer (un client peut-il
+      // ré-expédier ?).
       value Arc :: "Une liaison orientée centre→centre ou centre→client ; porte un délai (loi) et un coût de transport" {
         fields {
           origine : string required
@@ -51,12 +55,11 @@ organization {
     // Stocks
     // #######################################################################
     module StocksModule :: "Stock, stock de sécurité, point de commande [à construire]" {
-      value PositionDeStock :: "L'état de stock d'une référence dans un centre" {
+      value PositionDeStock :: "L'état de stock courant d'une référence dans un centre" {
         fields {
           centre : string required
           reference : string required
           quantite : decimal required
-          stockDeSecurite : decimal required
         }
       }
       value PolitiqueDeReappro :: "Point de commande : sous le seuil, commander une quantité fixe au centre amont" {
@@ -64,7 +67,18 @@ organization {
           seuil : decimal required :: "Couvre la demande pendant le délai de transport + le stock de sécurité"
           quantiteCommande : decimal required :: "Quantité fixe commandée"
           centreAmont : string required
+          stockDeSecurite : StockDeSecurite required
         }
+      }
+      value StockDeSecurite :: "Stock de sécurité exprimé de deux façons au choix" {
+        fields {
+          mode : ModeStockDeSecurite required
+          valeur : decimal required :: "Une quantité (mode quantité) ou un nombre de jours de demande (mode couverture)"
+        }
+      }
+      enum ModeStockDeSecurite :: "Les deux façons d'exprimer le stock de sécurité" {
+        quantite :: "Un plancher : on ne descend pas sous cette quantité en stock"
+        couverture :: "Un nombre de jours de demande à couvrir"
       }
     }
 

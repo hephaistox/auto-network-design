@@ -28,20 +28,27 @@ requirements "Réseau : topologie et produits" scoped-to Reseau {
      probabilité (ValeurAleatoire, type d'auto-opti) et un coût de transport."
     priority must
 
-  REQ-NET-003 "Modèle validé avant toute évaluation" : unwanted
+  REQ-NET-003 "Modèle cohérent : toute référence pointe vers un élément connu" : unwanted
     depends-on REQ-NET-001
     source "convention Automaton (validation Malli)"
-    :: "Une donnée mal formée ne produit rien et est signalée, pas d'échec obscur plus loin"
-    "Si le modèle de réseau est invalide (arc dont une extrémité est inconnue, client non rattaché à un centre,
-     référence sans famille…), alors auto-network-design doit le refuser avec des erreurs explicites, avant
-     toute simulation."
+    :: "Une donnée mal formée ne produit rien et est signalée, pas d'échec obscur plus loin. Le rattachement
+        d'une référence à sa famille n'est qu'un cas parmi d'autres, pas une contrainte privilégiée."
+    "Si le modèle de réseau n'est pas cohérent — une référence y pointe vers un élément inconnu —, alors
+     auto-network-design doit le refuser avec des erreurs explicites, avant toute simulation. Exemples (non
+     exhaustifs) : un arc dont une extrémité n'est pas un centre ou un client connu ; une référence produit sans
+     famille connue."
     priority must
 
-  REQ-NET-004 "Références rattachées à une famille" : ubiquitous
-    source "AC-001-02"
-    "Chaque référence doit appartenir à une famille de produits. L'ensemble des familles est PROVISOIRE
-     (poudres, agrégats) et à confirmer."
-    priority should
+  REQ-NET-004 "Réseau multi-échelon ; clients rattachés à un centre" : ubiquitous
+    depends-on REQ-NET-001
+    source "AC-001-01 ; cadrage"
+    "Le réseau doit être multi-échelon : des centres reliés par des arcs amont→aval, un centre pouvant servir
+     d'autres centres et/ou des clients. Chaque client doit être rattaché à (servi par) au moins un centre. Un
+     nœud servi est soit une feuille (client, demande finale) soit un nœud intermédiaire (centre qui reçoit et
+     ré-expédie)."
+    // DOUTE : le cadrage évoque un « client » qui serait lui-même un nœud intermédiaire — à confirmer (un client
+    // peut-il ré-expédier, ou seul un centre le peut-il ?).
+    priority must
 }
 
 // -----------------------------------------------------------------------------
@@ -51,9 +58,10 @@ requirements "Réseau : topologie et produits" scoped-to Reseau {
 requirements "Stocks et réapprovisionnement" scoped-to Stocks {
   prd-source "auto_network_design.prd"
 
-  REQ-STK-001 "Stock et stock de sécurité par (centre, référence)" : ubiquitous
+  REQ-STK-001 "Stock et politique de réappro par (centre, référence)" : ubiquitous
     source "AC-001-02"
-    "Chaque centre doit tenir une position de stock et un stock de sécurité pour chacune des références qu'il gère."
+    "Chaque centre doit tenir une position de stock courante par référence gérée, et une politique de
+     réapprovisionnement (incluant un stock de sécurité) pour cette référence."
     priority must
 
   REQ-STK-002 "Réapprovisionnement sur point de commande" : event-driven
@@ -69,6 +77,14 @@ requirements "Stocks et réapprovisionnement" scoped-to Stocks {
     :: "Politique de réappro retenue au cadrage ; la méthode de calcul du stock de sécurité reste à préciser"
     "Le seuil de commande doit couvrir la demande anticipée pendant le délai de réapprovisionnement, plus le
      stock de sécurité."
+    priority must
+
+  REQ-STK-004 "Stock de sécurité exprimable par quantité OU par couverture" : ubiquitous
+    depends-on REQ-STK-001
+    source "cadrage"
+    :: "Deux façons complémentaires, au choix de l'utilisateur"
+    "Le stock de sécurité doit pouvoir s'exprimer au choix comme une quantité plancher (ne pas descendre sous ce
+     stock) ou comme une couverture (un nombre de jours de demande)."
     priority must
 }
 
