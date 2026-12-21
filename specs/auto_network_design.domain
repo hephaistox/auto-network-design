@@ -3,7 +3,7 @@
 
 organization {
 
-  subdomain Reseau core :: "Topologie MULTI-ÉCHELON : des centres de distribution reliés par des arcs amont→aval, servant d'autres centres et/ou des clients rattachés ; et les produits (familles / références) qui y circulent"
+  subdomain Reseau core :: "Topologie MULTI-ÉCHELON, un GRAPHE : arbre des flux principaux (arcs amont→aval entre centres, et centres→clients) + liaisons de secours qui peuvent le court-circuiter ; et les produits (familles / références) qui y circulent"
   subdomain Stocks core :: "Stock et stock de sécurité par centre et référence ; réapprovisionnement par point de commande (seuil = demande pendant le délai + stock de sécurité)"
   subdomain Demande supporting :: "Demande des clients = prévision journalière par (client, référence) + erreur aléatoire"
   subdomain Transport core :: "Acheminement sur les arcs : délai aléatoire, coût ; reroutage par règle (route principale + liste ordonnée de secours, choix au départ)"
@@ -27,10 +27,11 @@ organization {
           identifiant : string required
         }
       }
-      // Réseau MULTI-ÉCHELON : un arbre/DAG de nœuds reliés amont→aval. Un nœud servi est soit une feuille
-      // (client, demande finale) soit un nœud intermédiaire (un centre qui reçoit et ré-expédie). DOUTE : le
-      // cadrage évoque un « client » qui serait lui-même un nœud intermédiaire — à confirmer (un client peut-il
-      // ré-expédier ?).
+      // Réseau MULTI-ÉCHELON = un GRAPHE : les flux PRINCIPAUX forment un arbre amont→aval, auquel s'ajoutent des
+      // liaisons de SECOURS qui peuvent le court-circuiter — un centre peut donc être réapprovisionné par
+      // plusieurs centres (ce n'est plus un arbre). Un nœud servi est soit une feuille (client, demande finale)
+      // soit un nœud intermédiaire (un centre qui reçoit et ré-expédie). DOUTE : le cadrage évoque un « client »
+      // qui serait lui-même un nœud intermédiaire — à confirmer (un client peut-il ré-expédier ?).
       value Arc :: "Une liaison orientée centre→centre ou centre→client ; porte un délai (loi) et un coût de transport" {
         fields {
           origine : string required
@@ -124,30 +125,30 @@ organization {
     }
 
     // #######################################################################
-    // Scénario de perturbation
+    // Scénario (déjà construit)
     // #######################################################################
     module ScenarioModule :: "Un scénario déjà construit, consommé par l'évaluation [à construire]" {
-      value EvenementDeScenario :: "Un événement subi par le réseau : un arc ralenti ou bloqué sur une fenêtre de temps (nom PROVISOIRE)" {
+      value AleaDeScenario :: "Un aléa subi par le réseau : un arc ralenti ou bloqué sur une fenêtre de temps" {
         fields {
           arc : Arc required
           debut : int required
           fin : int required
-          effet : EffetDEvenement required
+          effet : EffetDAlea required
           facteur : decimal :: "Facteur de ralentissement (si effet = ralentissement)"
         }
       }
-      enum EffetDEvenement :: "Nature de l'événement sur l'arc" {
+      enum EffetDAlea :: "Nature de l'aléa sur l'arc" {
         ralentissement :: "Délai multiplié par un facteur"
         blocage :: "Arc totalement bloqué (inutilisable)"
       }
-      value Scenario :: "Un scénario DÉJÀ CONSTRUIT : l'ensemble des événements subis par le réseau, rejoué TEL QUEL par l'évaluation" {
+      value Scenario :: "Un scénario DÉJÀ CONSTRUIT : l'ensemble des aléas subis par le réseau, rejoué TEL QUEL par l'évaluation" {
         fields {
-          evenements : list<EvenementDeScenario> ordered
+          aleas : list<AleaDeScenario> ordered
         }
       }
       // La GÉNÉRATION de scénarios — partir d'une base et appliquer des « perturbations » pour produire de
       // nouveaux scénarios — est un opérateur de la couche exploration/optimisation, HORS v1. L'évaluation ne
-      // voit jamais de perturbation : seulement un scénario déjà construit.
+      // voit jamais de perturbation : seulement un scénario déjà construit (une liste d'aléas).
     }
 
     // #######################################################################

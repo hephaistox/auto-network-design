@@ -125,7 +125,7 @@ product AutoNetworkDesign {
     stories {
       US-004 "En tant qu'arc, j'achemine une commande avec un délai tiré d'une loi, et je facture un
               coût de transport." {
-        AC-004-01 "Le délai effectif d'un arc intègre l'aléa et l'effet des événements de scénario en
+        AC-004-01 "Le délai effectif d'un arc intègre l'aléa et l'effet des aléas de scénario en
                    cours (FEAT-006)."
       }
     }
@@ -147,14 +147,14 @@ product AutoNetworkDesign {
   }
 
   feature FEAT-006 {
-    description "Scénario = suite, DÉJÀ CONSTRUITE, d'événements posés sur les arcs : ralentissement
+    description "Scénario = suite, DÉJÀ CONSTRUITE, d'aléas posés sur les arcs : ralentissement
                  (× facteur) ou blocage total, sur une fenêtre de temps. L'évaluation le rejoue TEL QUEL.
                  GÉNÉRER des scénarios (par perturbation) est une couche séparée, hors v1."
     status proposed
     stories {
       US-006 "En tant qu'analyste, je fournis à l'avance un scénario déjà construit (quels arcs, quelles
               fenêtres, ralentissement ou blocage) pour éprouver le réseau." {
-        AC-006-01 "Un événement de scénario vise un arc, une fenêtre [début, fin], un effet
+        AC-006-01 "Un aléa de scénario vise un arc, une fenêtre [début, fin], un effet
                    (facteur de ralentissement, ou blocage)."
         AC-006-02 "L'évaluation reçoit le scénario déjà construit et le rejoue tel quel : elle ne voit pas
                    de « perturbation ». La génération de scénarios est hors v1."
