@@ -184,6 +184,27 @@ product AutoNetworkDesign {
     }
   }
 
+  feature FEAT-008 {
+    description "Hypothèses de construction EXPLICITES : tout modèle repose sur des simplifications
+                 (politique de réapprovisionnement, choix d'approvisionnement/route figé au départ, pas de
+                 réacheminement en cours de route, backorder si aucune route, pas de granularité
+                 infra-journalière, mode de stock de sécurité, demande = prévision + erreur, client =
+                 feuille…). auto-network-design les tient explicites et les MONTRE à l'utilisateur, pour
+                 qu'un résultat soit lu à sa juste portée."
+    status proposed
+    stories {
+      US-008 "En tant qu'analyste, je vois la liste des hypothèses sous lesquelles un résultat a été
+              produit, pour en juger la portée et la crédibilité." {
+        AC-008-01 "Toute évaluation est accompagnée de la liste des hypothèses de construction retenues."
+        AC-008-02 "Les hypothèses sont rendues LISIBLES pour l'utilisateur (montrées, pas seulement codées) ;
+                   chacune est rattachée à l'élément du modèle qu'elle concerne."
+        AC-008-03 "Chaque hypothèse porte le choix retenu quand il y en a un (p. ex. stock de sécurité par
+                   quantité ou par couverture), de sorte que deux évaluations comparables exposent leurs
+                   différences d'hypothèses."
+      }
+    }
+  }
+
   release "v1 : évaluation d'un réseau DONNÉ sous un scénario DONNÉ, indicateurs en distribution.
            Ultérieur : gestion/exploration de scénarios, puis optimisation (quels centres, quels
            stocks, quelles routes)."
