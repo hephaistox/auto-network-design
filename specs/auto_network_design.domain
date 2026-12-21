@@ -7,7 +7,7 @@ organization {
   subdomain Stocks core :: "Stock et stock de sécurité par centre et référence ; réapprovisionnement par point de commande (seuil = demande pendant le délai + stock de sécurité)"
   subdomain Demande supporting :: "Demande des clients = prévision journalière par (client, référence) + erreur aléatoire"
   subdomain Transport core :: "Acheminement sur les arcs : délai aléatoire, coût ; reroutage par règle (route principale + liste ordonnée de secours, choix au départ)"
-  subdomain Scenario supporting :: "Perturbations décrites à l'avance : événements sur les arcs (ralentissement × facteur, ou blocage) sur une fenêtre de temps"
+  subdomain Scenario supporting :: "Un scénario DÉJÀ CONSTRUIT, consommé tel quel par l'évaluation : les événements subis par le réseau (arc ralenti × facteur ou bloqué sur une fenêtre de temps). GÉNÉRER des scénarios (par perturbation) est une couche séparée, hors v1"
   subdomain Evaluation core :: "Simuler un scénario sur N réplications et rendre les indicateurs EN DISTRIBUTION ; délègue l'exécution à auto-sim / auto-opti"
 
   context AutoNetworkDesign (nd) {
@@ -112,25 +112,28 @@ organization {
     // #######################################################################
     // Scénario de perturbation
     // #######################################################################
-    module ScenarioModule :: "Perturbations décrites à l'avance [à construire]" {
-      value Perturbation :: "Un événement sur un arc, sur une fenêtre de temps" {
+    module ScenarioModule :: "Un scénario déjà construit, consommé par l'évaluation [à construire]" {
+      value EvenementDeScenario :: "Un événement subi par le réseau : un arc ralenti ou bloqué sur une fenêtre de temps (nom PROVISOIRE)" {
         fields {
           arc : Arc required
           debut : int required
           fin : int required
-          effet : EffetDePerturbation required
+          effet : EffetDEvenement required
           facteur : decimal :: "Facteur de ralentissement (si effet = ralentissement)"
         }
       }
-      enum EffetDePerturbation :: "Nature de la perturbation" {
+      enum EffetDEvenement :: "Nature de l'événement sur l'arc" {
         ralentissement :: "Délai multiplié par un facteur"
         blocage :: "Arc totalement bloqué (inutilisable)"
       }
-      value Scenario :: "Un jeu de perturbations posées sur le réseau, rejoué par l'évaluation" {
+      value Scenario :: "Un scénario DÉJÀ CONSTRUIT : l'ensemble des événements subis par le réseau, rejoué TEL QUEL par l'évaluation" {
         fields {
-          perturbations : list<Perturbation> ordered
+          evenements : list<EvenementDeScenario> ordered
         }
       }
+      // La GÉNÉRATION de scénarios — partir d'une base et appliquer des « perturbations » pour produire de
+      // nouveaux scénarios — est un opérateur de la couche exploration/optimisation, HORS v1. L'évaluation ne
+      // voit jamais de perturbation : seulement un scénario déjà construit.
     }
 
     // #######################################################################

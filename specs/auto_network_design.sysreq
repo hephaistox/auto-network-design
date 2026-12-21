@@ -128,18 +128,28 @@ requirements "Transport et reroutage" scoped-to Transport {
 requirements "Scénario de perturbation" scoped-to Scenario {
   prd-source "auto_network_design.prd"
 
-  REQ-SCE-001 "Perturbations décrites à l'avance sur les arcs" : ubiquitous
+  REQ-SCE-001 "Scénario déjà construit, consommé tel quel par l'évaluation" : ubiquitous
     source "AC-006-01 ; à construire"
-    "Un scénario doit être un jeu de perturbations posées à l'avance, chacune visant un arc sur une fenêtre de
-     temps [début, fin] avec un effet : ralentissement (délai multiplié par un facteur) ou blocage (arc
-     inutilisable)."
+    :: "Une évaluation reçoit un scénario DÉJÀ construit ; elle ne voit pas de « perturbation »"
+    "Un scénario doit être un ensemble, déjà construit, d'événements subis par le réseau : chaque événement vise
+     un arc sur une fenêtre de temps [début, fin] avec un effet — ralentissement (délai multiplié par un facteur)
+     ou blocage (arc inutilisable). L'évaluation rejoue ce scénario tel quel."
     priority must
 
   REQ-SCE-002 "Effet appliqué pendant la fenêtre d'activité" : state-driven
     depends-on REQ-SCE-001
     source "AC-004-01, AC-006-01"
-    "Pendant la fenêtre d'une perturbation active, l'arc visé doit subir son effet : délai multiplié par le
-     facteur en cas de ralentissement, ou arc indisponible pour tout nouveau départ en cas de blocage."
+    "Pendant la fenêtre d'un événement de scénario actif, l'arc visé doit subir son effet : délai multiplié par
+     le facteur en cas de ralentissement, ou arc indisponible pour tout nouveau départ en cas de blocage."
+    priority must
+
+  REQ-SCE-003 "La génération de scénarios est hors périmètre v1" : ubiquitous
+    source "PRD non-goals"
+    :: "La « perturbation » est un opérateur de génération (partir d'une base, produire de nouveaux scénarios) ;
+        elle appartient à la couche exploration/optimisation, pas à l'évaluation"
+    "auto-network-design (v1) ne doit PAS générer de scénarios ; il évalue des scénarios donnés. La génération par
+     perturbation (appliquer des perturbations à une base pour produire de nouveaux scénarios) est une couche
+     ultérieure."
     priority must
 }
 
