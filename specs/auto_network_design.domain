@@ -7,7 +7,7 @@ organization {
   subdomain Stocks core :: "Stock et stock de sécurité par centre et référence ; réapprovisionnement par point de commande (seuil = demande pendant le délai + stock de sécurité)"
   subdomain Demande supporting :: "Demande des clients = prévision journalière par (client, référence) + erreur aléatoire"
   subdomain Transport core :: "Acheminement sur les arcs : délai aléatoire, coût ; reroutage par règle (route principale + liste ordonnée de secours, choix au départ)"
-  subdomain Scenario supporting :: "Un scénario DÉJÀ CONSTRUIT, consommé tel quel par l'évaluation : les événements subis par le réseau (arc ralenti × facteur ou bloqué sur une fenêtre de temps). GÉNÉRER des scénarios (par perturbation) est une couche séparée, hors v1"
+  subdomain Scenario supporting :: "Un scénario DÉJÀ CONSTRUIT, consommé tel quel par l'évaluation : les aléas subis par le réseau (arc ralenti × facteur ou bloqué sur une fenêtre de temps). GÉNÉRER des scénarios (par perturbation) est une couche séparée, hors v1"
   subdomain Evaluation core :: "Simuler un scénario sur N réplications et rendre les indicateurs EN DISTRIBUTION ; délègue l'exécution à auto-sim / auto-opti"
 
   context AutoNetworkDesign (nd) {
