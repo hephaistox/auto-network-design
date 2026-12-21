@@ -134,10 +134,15 @@ requirements "Demande" scoped-to Demande {
 requirements "Transport et reroutage" scoped-to Transport {
   prd-source "auto_network_design.prd"
 
-  REQ-TRA-001 "Délai de transport aléatoire, modifié par les perturbations" : event-driven
+  REQ-TRA-001 "Délai de transport tiré à la consommation, depuis la graine" : event-driven
     source "AC-004-01 ; à construire"
-    "Quand une commande emprunte un arc, son délai effectif doit être tiré de la loi de délai de l'arc, puis
-     modifié par l'effet des perturbations actives sur cet arc (REQ-SCE-002)."
+    :: "Décision (option B) : les délais sont tirés À LA CONSOMMATION, car leur consommation dépend du déroulé
+        (quel arc, quand) ; reproductibilité par un flux dérivé de la graine de la réplication, non par une
+        matérialisation en amont comme la demande (REQ-DEM-002). Seule exception au « rien ne se tire dans
+        l'évaluation »."
+    "Quand une commande emprunte un arc, son délai effectif doit être tiré, au moment de la consommation, de la
+     loi de délai de l'arc sur un flux PRNG dérivé de la graine de la réplication, puis modifié par l'effet des
+     aléas de scénario actifs sur cet arc (REQ-SCE-002). À graine fixée, la suite des délais est reproductible."
     priority must
 
   REQ-TRA-002 "Reroutage par plan ordonné, choix figé au départ" : event-driven

@@ -120,6 +120,8 @@ organization {
     // Transport & reroutage
     // #######################################################################
     module TransportModule :: "Acheminement et reroutage par règle [à construire]" {
+      // Délai tiré À LA CONSOMMATION, sur un flux PRNG dérivé de la graine de la réplication (option B) :
+      // reproductible, mais PAS matérialisé en amont comme la demande — car sa consommation dépend du déroulé.
       value Route :: "Un chemin de l'origine à la destination (suite d'arcs)" {
         fields {
           origine : string required

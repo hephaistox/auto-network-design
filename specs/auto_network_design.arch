@@ -9,7 +9,8 @@
 // Convention de données : une chaîne ne sert qu'à l'affichage ; les noms sont des mots-clés, notés string faute
 // de type mot-clé dans Specy. On dit « map » (jamais « carte »), « réplication » (jamais « répétition »).
 // Principe clé : l'ALÉA est matérialisé EN AMONT depuis la graine ; l'évaluation rejoue des entrées DONNÉES
-// (scénario déjà construit, demande réalisée) et ne tire rien — sous réserve de la décision sur les délais (A/B).
+// (scénario déjà construit, demande réalisée) et ne tire rien — SAUF les délais de transport, tirés à la
+// consommation sur un flux dérivé de la graine (option B), car leur consommation dépend du déroulé.
 // Hors périmètre v1, décidé : la GÉNÉRATION de scénarios (opérateur « perturbation »), le PARCOURS / la
 // comparaison de plusieurs scénarios, et l'OPTIMISATION (quels centres, quels stocks, quelles routes).
 
@@ -180,9 +181,10 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
         consumes AleaEtLois
       }
       // source: domaine Transport ; REQ-TRA-* [à construire]
-      // DÉCISION OUVERTE (A/B) : le délai de transport est-il matérialisé en amont (A) ou tiré à la
-      // consommation sur un flux dérivé de la graine (B) ? Tant que non tranché, ce composant consomme AleaEtLois.
-      component Transport :: "Délai de transport (loi + effet des aléas de scénario), reroutage par plan principal + secours, choix figé au départ, backorder si aucune route [à construire]" {
+      // DÉCISION (option B) : le délai de transport est tiré À LA CONSOMMATION, sur un flux PRNG dérivé de la
+      // graine de la réplication (reproductible), car sa consommation dépend du déroulé — contrairement à la
+      // demande, matérialisée en amont. Seule exception au principe « aucun tirage dans l'évaluation ».
+      component Transport :: "Délai de transport (loi tirée à la consommation + effet des aléas de scénario), reroutage par plan principal + secours, choix figé au départ, backorder si aucune route [à construire]" {
         consumes AleaEtLois
       }
       // source: domaine Scenario [à construire] — données déjà construites, pas de tirage
@@ -218,7 +220,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     connect AnalysteSupplyChain -> ConstruireLeReseau :: "décrit son réseau et ses politiques"
     connect AnalysteSupplyChain -> EvaluerUnScenario :: "lance l'évaluation d'un scénario"
     connect Demande -> AleaEtLois :: "tire l'erreur de demande EN AMONT, depuis la graine"
-    connect Transport -> AleaEtLois :: "délai de transport (décision A/B à trancher)"
+    connect Transport -> AleaEtLois :: "tire le délai de transport à la consommation, depuis la graine (option B)"
     connect Evaluation -> MoteurDeSimulation :: "confie la résolution et les réplications à auto-sim"
     connect Evaluation -> MaterialiserLesEntrees :: "consomme la demande réalisée matérialisée en amont"
     connect Evaluation -> ConstruireLeReseau :: "évalue un modèle validé"
