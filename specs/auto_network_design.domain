@@ -143,8 +143,21 @@ organization {
         fields {
           scenario : Scenario required
           nbReplications : int required
-          indicateurs : map required :: "Indicateur -> distribution sur les réplications"
+          resultats : map required :: "Indicateur -> ResultatIndicateur"
         }
+      }
+      value ResultatIndicateur :: "Un indicateur rendu : sa distribution agrégée sur les réplications, plus des décompositions optionnelles par axe (pour expliquer, pas seulement constater)" {
+        fields {
+          indicateur : Indicateur required
+          agrege : map required :: "Distribution sur les réplications, tous axes confondus (type Distribution d'auto-opti, à préciser)"
+          ventilations : map :: "AxeDeVentilation -> (clé de l'axe -> distribution) ; absent pour un axe non décomposé"
+        }
+      }
+      enum AxeDeVentilation :: "Axes selon lesquels un indicateur peut être décomposé (ensemble PROVISOIRE, à préciser lors du détail)" {
+        centre :: "Par centre de distribution"
+        arc :: "Par liaison (arc)"
+        reference :: "Par référence produit"
+        periode :: "Par fenêtre de temps — pour situer QUAND (p. ex. le début des ruptures)"
       }
       enum Indicateur :: "Les indicateurs rendus, chacun en distribution" {
         tauxDeService :: "Part de la demande servie à temps"
