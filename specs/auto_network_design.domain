@@ -1,0 +1,163 @@
+// Spécif auto-network-design — .domain (ébauche, niveau tactique, 2026-12-21)
+// Issu d'un cadrage oral. À compléter (modules/values/entities) lors de la relecture détaillée.
+
+organization {
+
+  subdomain Reseau core :: "Topologie du réseau : centres de distribution, arcs, clients, et les produits (familles / références) qui y circulent"
+  subdomain Stocks core :: "Stock et stock de sécurité par centre et référence ; réapprovisionnement par point de commande (seuil = demande pendant le délai + stock de sécurité)"
+  subdomain Demande supporting :: "Demande des clients = prévision journalière par (client, référence) + erreur aléatoire"
+  subdomain Transport core :: "Acheminement sur les arcs : délai aléatoire, coût ; reroutage par règle (route principale + liste ordonnée de secours, choix au départ)"
+  subdomain Scenario supporting :: "Perturbations décrites à l'avance : événements sur les arcs (ralentissement × facteur, ou blocage) sur une fenêtre de temps"
+  subdomain Evaluation core :: "Simuler un scénario sur N réplications et rendre les indicateurs EN DISTRIBUTION ; délègue l'exécution à auto-sim / auto-opti"
+
+  context AutoNetworkDesign (nd) {
+    models Reseau, Stocks, Demande, Transport, Scenario, Evaluation
+
+    // #######################################################################
+    // Réseau
+    // #######################################################################
+    module ReseauModule :: "Topologie et produits [auto-network-design.reseau — à construire]" {
+      value Centre :: "Un centre de distribution : tient du stock, sert des clients et/ou d'autres centres" {
+        fields {
+          identifiant : string required
+        }
+      }
+      value Client :: "Un point de demande servi par un centre" {
+        fields {
+          identifiant : string required
+        }
+      }
+      value Arc :: "Une liaison orientée centre→centre ou centre→client ; porte un délai (loi) et un coût de transport" {
+        fields {
+          origine : string required
+          destination : string required
+          loiDelai : ValeurAleatoire required :: "Délai de transport, tiré d'une loi (type d'auto-opti)"
+          coutTransport : decimal required
+        }
+      }
+      value Reference :: "Une référence produit, rattachée à une famille" {
+        fields {
+          identifiant : string required
+          famille : Famille required
+        }
+      }
+      enum Famille :: "Les deux familles de produits" {
+        poudres :: "Poudres"
+        agregats :: "Agrégats"
+      }
+    }
+
+    // #######################################################################
+    // Stocks
+    // #######################################################################
+    module StocksModule :: "Stock, stock de sécurité, point de commande [à construire]" {
+      value PositionDeStock :: "L'état de stock d'une référence dans un centre" {
+        fields {
+          centre : string required
+          reference : string required
+          quantite : decimal required
+          stockDeSecurite : decimal required
+        }
+      }
+      value PolitiqueDeReappro :: "Point de commande : sous le seuil, commander une quantité fixe au centre amont" {
+        fields {
+          seuil : decimal required :: "Couvre la demande pendant le délai de transport + le stock de sécurité"
+          quantiteCommande : decimal required :: "Quantité fixe commandée"
+          centreAmont : string required
+        }
+      }
+    }
+
+    // #######################################################################
+    // Demande
+    // #######################################################################
+    module DemandeModule :: "Prévision journalière + erreur aléatoire [à construire]" {
+      value Prevision :: "Prévision de demande d'un (client, référence) pour un jour" {
+        fields {
+          client : string required
+          reference : string required
+          jour : int required
+          quantitePrevue : decimal required
+        }
+      }
+      value DemandeRealisee :: "Demande réalisée = prévision + erreur tirée d'une loi" {
+        fields {
+          prevision : Prevision required
+          loiErreur : ValeurAleatoire required
+        }
+      }
+    }
+
+    // #######################################################################
+    // Transport & reroutage
+    // #######################################################################
+    module TransportModule :: "Acheminement et reroutage par règle [à construire]" {
+      value Route :: "Un chemin de l'origine à la destination (suite d'arcs)" {
+        fields {
+          origine : string required
+          destination : string required
+          arcs : list<Arc> required ordered
+        }
+      }
+      value PlanDeRoutage :: "Pour un (origine, destination) : route principale + liste ORDONNÉE de secours" {
+        fields {
+          principale : Route required
+          secours : list<Route> ordered :: "Essayées dans l'ordre si la principale est inutilisable"
+        }
+        // Règle (au départ d'une commande) : prendre la première route dont aucun arc n'est bloqué.
+        // Aucune utilisable → la commande attend (backorder). Pas de réacheminement en cours de route.
+      }
+    }
+
+    // #######################################################################
+    // Scénario de perturbation
+    // #######################################################################
+    module ScenarioModule :: "Perturbations décrites à l'avance [à construire]" {
+      value Perturbation :: "Un événement sur un arc, sur une fenêtre de temps" {
+        fields {
+          arc : Arc required
+          debut : int required
+          fin : int required
+          effet : EffetDePerturbation required
+          facteur : decimal :: "Facteur de ralentissement (si effet = ralentissement)"
+        }
+      }
+      enum EffetDePerturbation :: "Nature de la perturbation" {
+        ralentissement :: "Délai multiplié par un facteur"
+        blocage :: "Arc totalement bloqué (inutilisable)"
+      }
+      value Scenario :: "Un jeu de perturbations posées sur le réseau, rejoué par l'évaluation" {
+        fields {
+          perturbations : list<Perturbation> ordered
+        }
+      }
+    }
+
+    // #######################################################################
+    // Évaluation (dépend d'auto-sim / auto-opti)
+    // #######################################################################
+    module EvaluationModule :: "Évaluer un scénario par simulation + réplications ; indicateurs en distribution [à construire]" {
+      depends on { MoteurDeSimulation, Replications }
+
+      value Evaluation :: "Le résultat d'une évaluation : chaque indicateur EN DISTRIBUTION sur les réplications" {
+        fields {
+          scenario : Scenario required
+          nbReplications : int required
+          indicateurs : map required :: "Indicateur -> distribution sur les réplications"
+        }
+      }
+      enum Indicateur :: "Les indicateurs rendus, chacun en distribution" {
+        tauxDeService :: "Part de la demande servie à temps"
+        coutDeStock :: "Coût de détention du stock"
+        coutDeTransport :: "Coût de transport (routes principales + secours)"
+        ruptures :: "Ruptures : nombre, durée, intensité, quantité manquante, par centre (événement à coût séparé)"
+        retardsGeneres :: "Retards générés (incertitude propagée)"
+        tempsDeRetablissement :: "Après un blocage, délai de retour du taux de service à la normale (résilience)"
+        recoursRoutesDeSecours :: "Nombre d'activations des routes de secours + surcoût"
+      }
+      // Ports vers l'extérieur (comme auto-sim avec AleaEtLois) :
+      //  - MoteurDeSimulation : déroulé jour-par-jour + réplications (auto-sim)
+      //  - Replications        : séquence de graines + exécution (auto-opti, REQ-EXE-002 / REQ-GRA)
+    }
+  }
+}

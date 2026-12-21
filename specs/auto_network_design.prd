@@ -1,0 +1,171 @@
+// Spécif auto-network-design — PRD (premier brouillon, niveau tactique, 2026-12-21)
+// Issu d'un cadrage oral. Statuts "proposed" : rien n'est encore construit.
+
+product AutoNetworkDesign {
+
+  vision "auto-network-design évalue la ROBUSTESSE d'un réseau logistique multi-niveaux soumis aux
+          aléas et aux perturbations. À partir d'un réseau donné et d'un scénario décrit à l'avance,
+          il simule le fonctionnement jour par jour sur de nombreuses réplications et rend, en
+          DISTRIBUTION, les indicateurs clés — taux de service, coûts, ruptures, résilience — pour
+          comparer des hypothèses de réseau face à l'incertitude et aux blocages."
+
+  problem {
+    situation "Un industriel opère un réseau de centres de distribution à l'échelle européenne
+               (délais d'une semaine à deux mois), avec de la demande incertaine et des flux exposés
+               à des ralentissements ou des blocages (aléas, tensions politiques)."
+    complication "Un calcul moyen ne dit rien de ce qui se passe les mauvais jours : un réseau peut
+                  sembler bon en moyenne et s'effondrer sous un blocage. Il faut mesurer la
+                  distribution des résultats, pas seulement l'espérance."
+    question "Quel réseau, quels stocks de sécurité et quelles routes de secours tiennent le mieux
+              sous les scénarios de perturbation que l'on redoute ?"
+  }
+
+  non-goals {
+    "Optimiser le réseau (choisir quels centres ouvrir, dimensionner les stocks) — c'est une couche
+     SUPÉRIEURE, ultérieure, posée au-dessus de l'évaluation ; la v1 n'évalue qu'un réseau donné."
+    "Être un moteur de simulation : l'exécution événementielle et les réplications viennent d'auto-sim
+     et d'auto-opti ; auto-network-design est le MODÈLE MÉTIER et ses indicateurs."
+    "Modéliser le détail opérationnel (tournées de camions, réacheminement en cours de transport,
+     gestion fine des quais) — on reste au niveau TACTIQUE."
+    "Gérer des milliers de références : on travaille sur quelques familles de produits."
+  }
+
+  persona AnalysteSupplyChain {
+    role "Analyste / consultant supply chain qui répond à un appel d'offres de refonte de réseau."
+    goals "Comparer des hypothèses de réseau sous des scénarios de perturbation ; chiffrer la
+           robustesse (pas seulement le coût moyen) ; montrer l'impact d'un blocage et l'intérêt des
+           routes de secours."
+    frustrations "Les outils classiques donnent une moyenne déterministe et ne disent rien du risque
+                  ni de la résilience."
+    context "Réseau européen, horizon de plusieurs mois, scénarios politiques/logistiques à éprouver."
+    weight primary
+  }
+
+  // --- Jobs ---
+  job EvaluerUnReseauSousUnScenario {
+    persona AnalysteSupplyChain
+    statement "Partant d'un réseau structuré et d'un scénario décrit à l'avance, mesurer la robustesse
+               par simulation + réplications, et obtenir chaque indicateur EN DISTRIBUTION."
+    type functional
+    importance critical
+    satisfaction underserved
+    desired-outcomes "Taux de service, coûts (stock / transport), ruptures, retards, résilience et
+                      recours aux routes de secours, chacun en distribution sur les réplications."
+  }
+  job ComparerDesScenarios {
+    persona AnalysteSupplyChain
+    statement "Rejouer plusieurs scénarios (dont des blocages) sur un même réseau pour comparer leur
+               impact et l'intérêt des routes de secours."
+    type functional
+    importance high
+    satisfaction underserved
+  }
+
+  // --- Features (v1 = évaluation d'un réseau donné) ---
+
+  feature FEAT-001 {
+    description "Décrire un réseau logistique multi-niveaux : centres de distribution reliés par des
+                 arcs ; un centre sert des clients et/ou d'autres centres. Familles et références de
+                 produits. Stocks et stocks de sécurité par centre et par référence."
+    status proposed
+    stories {
+      US-001 "En tant qu'analyste, je décris le réseau (centres, arcs, clients) et les produits
+              (2 familles — poudres, agrégats — × 3 références)." {
+        AC-001-01 "Un arc relie deux centres, ou un centre à un client ; il porte un délai de
+                   transport (loi) et un coût de transport."
+        AC-001-02 "Chaque centre tient un stock et un stock de sécurité par référence."
+      }
+    }
+  }
+
+  feature FEAT-002 {
+    description "Modéliser la demande : une prévision par JOUR et par (client, référence), à laquelle
+                 on ajoute une erreur aléatoire. Pas de temps = le jour."
+    status proposed
+    stories {
+      US-002 "En tant qu'analyste, je fournis une prévision journalière et une loi d'erreur, pour que
+              la demande réalisée s'en écarte de façon réaliste (et tester l'effet d'une mauvaise
+              prévision)." {
+        AC-002-01 "La demande réalisée d'un jour = prévision + erreur tirée d'une loi (graine fixée)."
+      }
+    }
+  }
+
+  feature FEAT-003 {
+    description "Réapprovisionnement par POINT DE COMMANDE : quand le stock d'une référence passe sous
+                 un seuil, commander une quantité fixe au centre amont. Le seuil couvre la demande
+                 pendant le délai de transport + le stock de sécurité."
+    status proposed
+    stories {
+      US-003 "En tant que centre, je recommande automatiquement au point de commande, pour couvrir la
+              demande pendant le délai et le stock de sécurité." {
+        AC-003-01 "Sous le seuil → commande d'une quantité fixe au centre amont, acheminée par une
+                   route (voir FEAT-005)."
+      }
+    }
+  }
+
+  feature FEAT-004 {
+    description "Transport à délai ALÉATOIRE sur chaque arc (loi), à l'échelle européenne (≈ 1 semaine
+                 à 2 mois). Coût de transport par arc."
+    status proposed
+    stories {
+      US-004 "En tant qu'arc, j'achemine une commande avec un délai tiré d'une loi, et je facture un
+              coût de transport." {
+        AC-004-01 "Le délai effectif d'un arc intègre l'aléa et l'effet des perturbations en cours
+                   (FEAT-006)."
+      }
+    }
+  }
+
+  feature FEAT-005 {
+    description "Reroutage par RÈGLE DU MODÈLE : pour chaque (origine, destination), une route
+                 principale et une liste ORDONNÉE de routes de secours. Au départ d'une commande, on
+                 prend la première route utilisable (aucun arc bloqué). Sinon la commande attend."
+    status proposed
+    stories {
+      US-005 "En tant que modèle, je choisis au départ d'une commande la première route utilisable
+              (principale puis secours) ; si aucune, la commande est en attente (backorder)." {
+        AC-005-01 "Choix de route AU DÉPART uniquement ; un transport déjà parti subit le blocage
+                   (retard) — pas de réacheminement en cours de route (niveau tactique)."
+        AC-005-02 "Aucune route utilisable → backorder, qui alimente ruptures et retards."
+      }
+    }
+  }
+
+  feature FEAT-006 {
+    description "Scénario de perturbation = suite d'événements posés sur les arcs : ralentissement
+                 (× facteur) ou blocage total, sur une fenêtre de temps."
+    status proposed
+    stories {
+      US-006 "En tant qu'analyste, je décris à l'avance un scénario (quels arcs, quelles fenêtres,
+              ralentissement ou blocage) pour éprouver le réseau." {
+        AC-006-01 "Un événement de perturbation vise un arc, une fenêtre [début, fin], un effet
+                   (facteur de ralentissement, ou blocage)."
+      }
+    }
+  }
+
+  feature FEAT-007 {
+    description "Évaluation = simuler le scénario sur N réplications (graine par réplication) et rendre
+                 chaque indicateur EN DISTRIBUTION, pas seulement en moyenne. Exécution déléguée à
+                 auto-sim / auto-opti."
+    status proposed
+    stories {
+      US-007 "En tant qu'analyste, je lance une évaluation (scénario + N réplications) et j'obtiens
+              les indicateurs en distribution." {
+        AC-007-01 "Indicateurs : taux de service ; coût de stock ; coût de transport ; ruptures
+                   (nombre, durée, intensité, quantité manquante, par centre) ; retards générés ;
+                   temps de rétablissement (résilience) ; recours aux routes de secours (nombre +
+                   surcoût)."
+        AC-007-02 "Chaque indicateur est rendu en DISTRIBUTION sur les réplications."
+        AC-007-03 "La RUPTURE est un événement à part entière (intensité, quantité manquante, durée) ;
+                   son coût est calculé à côté, sans être confondu avec la mesure."
+      }
+    }
+  }
+
+  release "v1 : évaluation d'un réseau DONNÉ sous un scénario DONNÉ, indicateurs en distribution.
+           Ultérieur : gestion/exploration de scénarios, puis optimisation (quels centres, quels
+           stocks, quelles routes)."
+}
