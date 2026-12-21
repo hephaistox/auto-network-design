@@ -60,6 +60,19 @@ product AutoNetworkDesign {
     importance high
     satisfaction underserved
   }
+  job ComprendreLeComportementDuReseau {
+    persona AnalysteSupplyChain
+    statement "Au-delà de la mesure globale, comprendre et expliquer ce que fait le réseau : pouvoir
+               explorer et ventiler (breakdown) les indicateurs selon les dimensions pertinentes
+               (centre, arc, référence, fenêtre de temps) pour en lire le détail, et non un seul
+               agrégat. Exemple — et non la seule situation : un réseau déséquilibré où blocages et
+               ruptures se concentrent à un endroit, qu'on veut localiser et attribuer."
+    type functional
+    importance high
+    satisfaction underserved
+    desired-outcomes "Relier un indicateur à l'endroit et au moment qui l'expliquent, sans se limiter à
+                      un cas de figure particulier."
+  }
 
   // --- Features (v1 = évaluation d'un réseau donné) ---
 
@@ -161,6 +174,9 @@ product AutoNetworkDesign {
         AC-007-02 "Chaque indicateur est rendu en DISTRIBUTION sur les réplications."
         AC-007-03 "La RUPTURE est un événement à part entière (intensité, quantité manquante, durée) ;
                    son coût est calculé à côté, sans être confondu avec la mesure."
+        AC-007-04 "Les indicateurs sont consultables en agrégat ET ventilables selon les dimensions
+                   pertinentes (centre, arc, référence, fenêtre de temps), pour expliquer un résultat
+                   et non seulement le constater. Les dimensions exactes restent à préciser."
       }
     }
   }
