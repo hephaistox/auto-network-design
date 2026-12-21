@@ -104,16 +104,26 @@ requirements "Stocks et réapprovisionnement" scoped-to Stocks {
 requirements "Demande" scoped-to Demande {
   prd-source "auto_network_design.prd"
 
-  REQ-DEM-001 "Demande réalisée = prévision journalière + erreur aléatoire" : ubiquitous
+  REQ-DEM-001 "Modèle de demande : prévision + erreur tirée d'une loi" : ubiquitous
     source "AC-002-01 ; à construire"
-    "La demande réalisée d'un (client, référence, jour) doit être la prévision de ce jour plus une erreur tirée
-     d'une loi de probabilité."
+    :: "Décrit le MODÈLE de la demande, pas le moment du tirage (voir REQ-DEM-002)"
+    "La demande d'un (client, référence, jour) doit se composer d'une prévision et d'une erreur tirée d'une loi
+     de probabilité."
     priority must
 
-  REQ-DEM-002 "Demande reproductible à graine fixée" : ubiquitous
+  REQ-DEM-002 "L'aléa de demande est tiré EN AMONT, pas dans l'évaluation" : ubiquitous
     depends-on REQ-DEM-001
+    source "cadrage"
+    :: "Même esprit que le scénario déjà construit : l'évaluation rejoue des entrées données, elle ne tire pas"
+    "L'erreur de demande doit être tirée en amont de l'évaluation, à partir de la graine de la réplication, pour
+     produire une demande RÉALISÉE (prévision + erreur) par (client, référence, jour). L'évaluation reçoit cette
+     demande réalisée comme une entrée donnée et ne tire elle-même aucun aléa de demande."
+    priority must
+
+  REQ-DEM-003 "Demande réalisée reproductible à graine fixée" : ubiquitous
+    depends-on REQ-DEM-002
     source "AC-002-01"
-    "À graine fixée, la suite des demandes réalisées doit être identique d'une exécution à l'autre (rejouabilité)."
+    "À graine fixée, la demande réalisée doit être identique d'une exécution à l'autre (rejouabilité)."
     priority must
 }
 

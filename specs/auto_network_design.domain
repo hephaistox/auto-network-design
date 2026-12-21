@@ -91,7 +91,7 @@ organization {
     // #######################################################################
     // Demande
     // #######################################################################
-    module DemandeModule :: "Prévision journalière + erreur aléatoire [à construire]" {
+    module DemandeModule :: "Prévision journalière + erreur aléatoire ; l'aléa est tiré EN AMONT, pas dans l'évaluation [à construire]" {
       value Prevision :: "Prévision de demande d'un (client, référence) pour un jour" {
         fields {
           client : string required
@@ -100,10 +100,18 @@ organization {
           quantitePrevue : decimal required
         }
       }
-      value DemandeRealisee :: "Demande réalisée = prévision + erreur tirée d'une loi" {
+      value ModeleDeDemande :: "Le MODÈLE de la demande : une prévision + une loi d'erreur ; sert à MATÉRIALISER la demande réalisée en amont, à partir de la graine" {
         fields {
           prevision : Prevision required
-          loiErreur : ValeurAleatoire required
+          loiErreur : ValeurAleatoire required :: "Loi de l'erreur (type d'auto-opti)"
+        }
+      }
+      value DemandeRealisee :: "La demande MATÉRIALISÉE en amont (prévision + erreur déjà tirée) pour un (client, référence, jour) ; entrée DONNÉE de l'évaluation, qui ne tire rien" {
+        fields {
+          client : string required
+          reference : string required
+          jour : int required
+          quantite : decimal required :: "Valeur réalisée, déjà tirée en amont depuis la graine"
         }
       }
     }
