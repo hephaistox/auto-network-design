@@ -15,12 +15,27 @@
 requirements "Réseau : topologie et produits" scoped-to Reseau {
   prd-source "auto_network_design.prd"
 
-  REQ-NET-001 "Modèle de réseau construit par les données et un registre" : event-driven
+  REQ-NET-001 "Modèle Network Design construit depuis une data map à schéma Malli PRÉCIS" : event-driven
     source "AC-001-01 ; à construire"
-    :: "Convention Automaton : changer de réseau se fait par les données, pas par le code"
-    "Quand un utilisateur fournit les centres, arcs, clients et références (avec leur famille),
-     auto-network-design doit construire un modèle de réseau à partir d'une map de paramètres et d'un registre."
+    :: "Network Design est une application SPÉCIFIQUE (pas une brique générique) : contrairement au modèle
+        ouvert d'auto-sim, sa data map d'entrée est décrite EXACTEMENT par un schéma Malli qui dit ce qu'on
+        attend ; une fois décrite, le modèle va chercher ses éléments dedans. Les comportements enfichables
+        (lois, politiques, routage, indicateurs) restent, eux, portés par des registres ouverts (REQ-NFR-002)."
+    "Quand un utilisateur fournit la data map d'entrée (centres, arcs, clients, références et familles, stocks et
+     politiques, approvisionnements, modèle de demande), auto-network-design doit la valider contre un schéma
+     Malli précis et spécifique au domaine, puis construire le modèle Network Design à partir de cette map. Le
+     modèle va chercher ses éléments dans des CLÉS spécifiques de la map (liste des centres, des liaisons, des
+     lead times, etc.)."
     priority must
+
+  REQ-NET-005 "Primitives de construction de la data map (couche spécifique au domaine)" : ubiquitous
+    source "cadrage ; à construire"
+    :: "Construire la data map peut être outillé ; la part de variation aléatoire s'appuie sur auto-sim.alea
+        (auto-opti en transitif), mais la mise en forme propre à un réseau de distribution vit dans Network Design"
+    "auto-network-design doit offrir des primitives pour CONSTRUIRE la data map d'entrée (couche spécifique au
+     domaine) — par exemple construire la demande à partir de quantités annuelles mensualisées avec des variations
+     autour. Ces primitives PRODUISENT la data map ; elles ne font pas partie de l'évaluation."
+    priority should
 
   REQ-NET-002 "Arc porteur d'un délai (loi) et d'un coût" : ubiquitous
     source "AC-001-01"
@@ -265,7 +280,8 @@ requirements "Exigences non fonctionnelles" scoped-to NFR {
 
   REQ-NFR-002 "Registres ouverts (motif Automaton)" : ubiquitous
     "Les comportements variables (lois, politiques de réappro, règles de routage, indicateurs) doivent être
-     portés par des registres que l'utilisateur enrichit, sans modifier le cœur."
+     portés par des registres que l'utilisateur enrichit, sans modifier le cœur. En revanche, la STRUCTURE de la
+     data map et les ÉVÉNEMENTS du modèle sont codés en dur (REQ-NFR-006)."
     priority must
 
   REQ-NFR-003 "Bibliothèque, pas framework" : ubiquitous
@@ -287,4 +303,17 @@ requirements "Exigences non fonctionnelles" scoped-to NFR {
     "Le pas de temps doit être la journée (pas de granularité infra-journalière) ; l'échelle et l'horizon visés
      sont tactiques, pas du temps réel ni de l'ordonnancement fin."
     priority should
+
+  REQ-NFR-006 "Solution (cas d'usage), pas moteur : clés et événements codés en dur" : ubiquitous
+    :: "La famille Automaton distingue des MOTEURS (auto-sim, auto-opti : horizontaux, génériques) et des
+        SOLUTIONS VERTICALES. Network Design (comme le futur jobshop) est un VERTICAL — un cas d'usage
+        particularisé, un « modèle à appliquer ». NB : « solution » a un autre sens dans auto-opti (une solution
+        candidate évaluée) ; à ne pas confondre."
+    "auto-network-design doit être un cas d'usage PARTICULARISÉ : les clés de la data map et les événements du
+     modèle sont codés EN DUR (ils constituent le cas d'usage), éventuellement CONDITIONNELS à la data map (un
+     élément absent → l'événement correspondant n'a pas lieu) ; l'ensemble des clés et des événements est
+     néanmoins décrit à l'avance. Seules les lois et valeurs restent des données. Le vertical fournit un ensemble
+     COMPLET : la data map d'entrée, les événements (et types d'événements) de simulation, et TOUTES les UI de
+     présentation ; l'enrichissement des bibliothèques reste possible."
+    priority must
 }

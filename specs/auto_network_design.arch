@@ -9,6 +9,25 @@
 // Sens strict dans tous les cas : auto-network-design → auto-sim → auto-opti, jamais l'inverse.
 // Mécanisme commun Automaton : chaque brique expose un registre par défaut (map Nom → fabrique) + un
 // constructeur lisant une map de paramètres ; un nom absent ne lève pas d'erreur. Validation par Malli (auto-core).
+// CATÉGORIE — auto-network-design est une SOLUTION : un cas d'usage, un « modèle à appliquer », particularisé,
+// PAS un moteur (comme le sera le jobshop). auto-sim et auto-opti, eux, sont des MOTEURS génériques et ouverts.
+// La famille Automaton distingue donc des MOTEURS (horizontaux, génériques) et des SOLUTIONS VERTICALES ;
+// Network Design est un VERTICAL. (NB : le mot « solution » a un autre sens dans auto-opti — une solution
+// candidate évaluée ; à ne pas confondre.)
+// Conséquences :
+//  - sa data map D'ENTRÉE est décrite par un schéma Malli PRÉCIS et fermé (ce qu'on attend, exactement), et le
+//    modèle va chercher ses éléments dans des CLÉS codées EN DUR (liste des centres, des liaisons, des lead
+//    times…) — à la différence du modèle générique d'auto-sim ;
+//  - les ÉVÉNEMENTS du modèle sont eux aussi codés EN DUR (ils SONT le cas d'usage), éventuellement CONDITIONNELS
+//    à la data map (ex. réseau sans nœud intermédiaire → certains événements n'arrivent pas) ; mais l'ensemble
+//    des clés et des événements est décrit à l'avance ;
+//  - ce qui reste DONNÉES : les lois et valeurs (loiDelai, loiErreur, via auto-sim.alea) et les points de
+//    variation du domaine, pas la structure ni les événements ;
+//  - le vertical contient TOUT : le modèle de données d'entrée, les ÉVÉNEMENTS (et types d'événements) de
+//    simulation qu'on fait tourner, et TOUTES les UI de présentation. On peut encore enrichir les bibliothèques,
+//    mais le vertical fournit déjà un ensemble complet.
+// Network Design offre aussi des PRIMITIVES pour CONSTRUIRE cette data map (couche spécifique au domaine, ex.
+// mensualiser une demande annuelle avec variations) ; leur part aléatoire passe par auto-sim.alea.
 // Convention de données : une chaîne ne sert qu'à l'affichage ; les noms sont des mots-clés, notés string faute
 // de type mot-clé dans Specy. On dit « map » (jamais « carte »), « réplication » (jamais « répétition »).
 // Principe clé : l'ALÉA est matérialisé EN AMONT depuis la graine ; l'évaluation rejoue des entrées DONNÉES
@@ -139,7 +158,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // Interfaces (ce que l'utilisateur appelle, et ce que le domaine attend)
     // -------------------------------------------------------------------------
     // source: domaine Reseau/Stocks ; REQ-NET-001/003/004, REQ-STK-*
-    interface ConstruireLeReseau :: "Construire et valider le modèle de réseau (graphe multi-échelon, produits, stocks, politiques, approvisionnements)" {
+    interface ConstruireLeReseau :: "Construire le modèle depuis la data map (lecture de CLÉS codées en dur) et le valider (graphe multi-échelon, produits, stocks, politiques, approvisionnements)" {
       construireReseau(donnees: ValeurEdn, registre: Registre) : Modele
       validerReseau(modele: Modele) : ValeurEdn           // refuse une référence vers un élément inconnu (REQ-NET-003)
     }
@@ -181,7 +200,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
       // source: domaine Stocks ; REQ-STK-* [à construire]
       component Stocks :: "Position de stock par (centre, référence), politique point de commande, stock de sécurité par quantité ou couverture [à construire]" {}
       // source: domaine Demande ; REQ-DEM-002 [à construire]
-      component Demande :: "Modèle de demande (prévision + loi d'erreur) et MATÉRIALISATION en amont de la demande réalisée depuis la graine [à construire]" {
+      component Demande :: "Modèle de demande (prévision + loi d'erreur), MATÉRIALISATION en amont de la demande réalisée depuis la graine, et PRIMITIVES de construction de la demande (ex. annuel → mensuel + variations) [à construire]" {
         provides MaterialiserLesEntrees
         consumes AleaEtLois
       }
@@ -210,7 +229,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // Conteneur 2 — le rendu web (cljs, à construire)
     // -------------------------------------------------------------------------
     // source: hephaistox#35 (phase 2, à construire)
-    container RenduWeb :: "src/cljs (à construire) : démonstrateur network design, posé sur le socle web ; build release copié dans la target de la landing" {
+    container RenduWeb :: "src/cljs (à construire) : TOUTES les UI de présentation du vertical (dont le démonstrateur), posées sur le socle web ; build release copié dans la target de la landing" {
       technology "ClojureScript (.cljs), shadow-cljs, socle web"
       component DemonstrateurNetworkDesign :: "Montre un réseau, un scénario et sa robustesse en distribution [hephaistox#35, à construire]" {
         consumes EvaluerUnScenario
