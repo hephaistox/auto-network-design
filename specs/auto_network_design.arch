@@ -1,9 +1,12 @@
 // Architecture d'auto-network-design — première version, écrite À NEUF (pas de code).
 // auto-network-design n'est pas un service : c'est une bibliothèque cljc chargée par un projet consommateur
 // (deps.edn), dans son processus — JVM pour les traitements et les tests, JavaScript au navigateur / Node.js.
-// Elle ÉVALUE la robustesse d'UN scénario donné ; elle délègue le déroulé de simulation à auto-sim
-// et l'aléa / les lois / les graines à auto-opti, par des ports de fonctions (comme auto-sim avec AleaEtLois).
-// Sens des dépendances : auto-network-design → auto-sim → auto-opti (jamais l'inverse).
+// Elle ÉVALUE la robustesse d'UN scénario donné ; elle délègue le déroulé de simulation ET l'aléa / les lois /
+// les graines à auto-sim, par des ports de fonctions (auto-sim expose une façade auto-sim.alea, même motif que
+// l'AleaEtLois d'auto-sim vers auto-opti).
+// Dépendances en v1 : auto-network-design ne dépend QUE d'auto-sim ; auto-opti n'arrive qu'en TRANSITIF (via
+// auto-sim). Un lien DIRECT vers auto-opti sera ajouté le jour où l'optimisation l'exigera — mieux que l'inverse.
+// Sens strict dans tous les cas : auto-network-design → auto-sim → auto-opti, jamais l'inverse.
 // Mécanisme commun Automaton : chaque brique expose un registre par défaut (map Nom → fabrique) + un
 // constructeur lisant une map de paramètres ; un nom absent ne lève pas d'erreur. Validation par Malli (auto-core).
 // Convention de données : une chaîne ne sert qu'à l'affichage ; les noms sont des mots-clés, notés string faute
@@ -22,13 +25,15 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
   // ===========================================================================
   person AnalysteSupplyChain :: "Analyste supply chain : décrit un réseau et un scénario déjà construit, lance une évaluation et en lit les indicateurs en distribution"
 
-  // source: deps.edn (com.github.hephaistox/auto-sim)
-  externalSystem AutoSim :: "auto-sim : moteur de simulation à événements discrets et enchaînement des réplications, atteints par un port" {
+  // source: deps.edn (com.github.hephaistox/auto-sim) — SEULE dépendance directe en v1
+  externalSystem AutoSim :: "auto-sim : moteur de simulation, enchaînement des réplications, et façade auto-sim.alea (aléa, lois, graines, valeur aléatoire — relaie auto-opti), atteints par des ports" {
     provides MoteurDeSimulation :: "déroulé jour-par-jour d'une résolution"
     provides Replications        :: "séquence de graines + exécution des N réplications (REQ-EXE-002)"
+    provides AleaEtLois          :: "façade auto-sim.alea : aléa reproductible, lois, graines, valeur aléatoire (relaie auto-opti)"
   }
-  // source: deps.edn (com.github.hephaistox/auto-opti)
-  externalSystem AutoOpti :: "auto-opti : aléa, lois de probabilité, valeur aléatoire, dérivation de graines indépendantes" {
+  // source: TRANSITIF via auto-sim en v1 (hors deps.edn de network-design) ; lien DIRECT ajouté quand
+  // l'optimisation l'exigera. Figuré ici pour dire d'où viennent l'aléa et les lois, derrière la façade auto-sim.alea.
+  externalSystem AutoOpti :: "auto-opti : aléa, lois, valeur aléatoire, dérivation de graines — atteint EN TRANSITIF via la façade auto-sim.alea en v1" {
     provides GenerationAleatoire
     provides LoisDeProbabilite
     provides ValeurAleatoire     :: "valeur constante ou aléatoire (auto-opti#91) : loiDelai, loiErreur"
@@ -155,9 +160,9 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     spi interface MoteurDeSimulation :: "Ce que l'évaluation confie à auto-sim : dérouler une résolution (jour-par-jour) et enchaîner les réplications" {
       describes AutoSim
     }
-    // source: port vers auto-opti (aléa, lois, graines) — même motif qu'AleaEtLois
-    spi interface AleaEtLois :: "Ce que la demande et le transport attendent d'auto-opti : tirer de l'aléa reproductible, des lois, et dériver des graines indépendantes" {
-      describes AutoOpti
+    // source: port vers auto-sim (façade auto-sim.alea) ; auto-opti derrière, en transitif
+    spi interface AleaEtLois :: "Ce que la demande et le transport attendent d'auto-sim (façade auto-sim.alea) : tirer de l'aléa reproductible, des lois, et dériver des graines ; auto-opti n'arrive qu'en transitif" {
+      describes AutoSim
       tirerLoi(loi: ValeurAleatoire, generateur: ValeurEdn) : decimal
       grainePour(maitre: ValeurEdn, indice: long) : ValeurEdn            // REQ-GRA
     }

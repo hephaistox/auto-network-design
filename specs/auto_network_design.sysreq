@@ -243,11 +243,12 @@ requirements "Évaluation" scoped-to Evaluation {
      des axes est PROVISOIRE (centre, arc, référence, période) et à préciser lors du détail."
     priority should
 
-  REQ-EVA-006 "Exécution déléguée à auto-sim, graines à auto-opti" : ubiquitous
-    source "à construire ; auto-sim (MoteurDeSimulation), auto-opti (REQ-GRA / réplications)"
+  REQ-EVA-006 "Exécution et aléa délégués à auto-sim (façade)" : ubiquitous
+    source "à construire ; auto-sim (MoteurDeSimulation, façade auto-sim.alea)"
     :: "Même motif qu'auto-sim avec AleaEtLois : un port de fonctions, pas une dépendance dans l'autre sens"
-    "auto-network-design doit déléguer le déroulé jour-par-jour et l'enchaînement des réplications au moteur
-     auto-sim, et la dérivation des graines indépendantes à auto-opti, à travers des ports de fonctions."
+    "auto-network-design doit déléguer le déroulé jour-par-jour, l'enchaînement des réplications ET la dérivation
+     des graines à auto-sim (moteur + façade auto-sim.alea), à travers des ports de fonctions. auto-opti n'est
+     atteint qu'en transitif en v1 (voir REQ-NFR-004)."
     priority must
 }
 
@@ -272,9 +273,13 @@ requirements "Exigences non fonctionnelles" scoped-to NFR {
      de contrôle ni appliquer de décision non demandée explicitement."
     priority must
 
-  REQ-NFR-004 "Sens des dépendances : auto-network-design → auto-sim → auto-opti" : ubiquitous
-    "auto-network-design doit dépendre d'auto-sim et d'auto-opti ; ni auto-sim ni auto-opti ne doivent dépendre
-     d'auto-network-design."
+  REQ-NFR-004 "Dépendances : auto-sim seule en v1, auto-opti en transitif" : ubiquitous
+    :: "On reste sur auto-sim tant que possible ; on n'ajoute le lien direct vers auto-opti que le jour où
+        l'optimisation l'exige (mieux que l'inverse)"
+    "En v1, auto-network-design ne doit dépendre QUE d'auto-sim ; l'aléa, les lois et les graines doivent être
+     atteints via la façade auto-sim.alea, auto-opti n'arrivant qu'en TRANSITIF. Un lien direct vers auto-opti
+     sera ajouté quand l'optimisation l'exigera. Dans tous les cas le sens reste strict : auto-network-design →
+     auto-sim → auto-opti, jamais l'inverse."
     priority must
 
   REQ-NFR-005 "Échelle et horizon tactiques" : ubiquitous
