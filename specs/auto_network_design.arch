@@ -9,11 +9,12 @@
 // Sens strict dans tous les cas : auto-network-design → auto-sim → auto-opti, jamais l'inverse.
 // Mécanisme commun Automaton : chaque brique expose un registre par défaut (map Nom → fabrique) + un
 // constructeur lisant une map de paramètres ; un nom absent ne lève pas d'erreur. Validation par Malli (auto-core).
-// CATÉGORIE — auto-network-design est une SOLUTION : un cas d'usage, un « modèle à appliquer », particularisé,
-// PAS un moteur (comme le sera le jobshop). auto-sim et auto-opti, eux, sont des MOTEURS génériques et ouverts.
-// La famille Automaton distingue donc des MOTEURS (horizontaux, génériques) et des SOLUTIONS VERTICALES ;
-// Network Design est un VERTICAL. (NB : le mot « solution » a un autre sens dans auto-opti — une solution
-// candidate évaluée ; à ne pas confondre.)
+// CATÉGORIE — auto-network-design est une VERTICALE : un cas d'usage, un « modèle à appliquer », particularisé,
+// PAS un moteur (comme le sera le job-shop). auto-sim et auto-opti, eux, sont des MOTEURS HORIZONTAUX, génériques,
+// qui servent n'importe quel métier. La famille Automaton distingue donc des MOTEURS (horizontaux) et des
+// VERTICALES (network-design, job-shop : un métier précis, schéma et événements figés). On dit « la verticale
+// network design ». (On n'emploie PAS « solution » : le mot est déjà pris en auto-opti, où une solution est un
+// résultat candidat évalué.)
 // Conséquences :
 //  - sa data map D'ENTRÉE est décrite par un schéma Malli PRÉCIS et fermé (ce qu'on attend, exactement), et le
 //    modèle va chercher ses éléments dans des CLÉS codées EN DUR (liste des centres, des liaisons, des lead
@@ -23,9 +24,12 @@
 //    des clés et des événements est décrit à l'avance ;
 //  - ce qui reste DONNÉES : les lois et valeurs (loiDelai, loiErreur, via auto-sim.alea) et les points de
 //    variation du domaine, pas la structure ni les événements ;
-//  - le vertical contient TOUT : le modèle de données d'entrée, les ÉVÉNEMENTS (et types d'événements) de
+//  - la verticale contient TOUT : le modèle de données d'entrée, les ÉVÉNEMENTS (et types d'événements) de
 //    simulation qu'on fait tourner, et TOUTES les UI de présentation. On peut encore enrichir les bibliothèques,
-//    mais le vertical fournit déjà un ensemble complet.
+//    mais la verticale fournit déjà un ensemble complet ;
+//  - la verticale EST le cœur cljc (modèle, événements, évaluation) : utilisable DIRECTEMENT en back-end / batch
+//    sur la JVM, sans aucune UI. Le WIDGET (cljs) n'en est qu'un morceau embarquable — une UI de démo que la
+//    landing embarque — pas la verticale : pour du back-end on prend le cljc, pas le widget.
 // Network Design offre aussi des PRIMITIVES pour CONSTRUIRE cette data map (couche spécifique au domaine, ex.
 // mensualiser une demande annuelle avec variations) ; leur part aléatoire passe par auto-sim.alea.
 // Convention de données : une chaîne ne sert qu'à l'affichage ; les noms sont des mots-clés, notés string faute
@@ -69,9 +73,9 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     consumes ConstruireLeReseau
     consumes EvaluerUnScenario
   }
-  // source: hephaistox#35 — démonstrateur network design (phase 2), publié sur la landing
-  externalSystem Landing :: "landing : sert le démonstrateur network design (bundle cljs, asset statique)" {
-    consumes RenduDesDemonstrateurs
+  // source: hephaistox#35, #47 — widget de démonstration (phase 2), embarqué par la landing
+  externalSystem Landing :: "landing : embarque le WIDGET de démonstration (jar + bundle cljs, asset statique) ; ce n'est qu'un morceau de la verticale, pas la verticale" {
+    consumes RenduDuWidget
   }
 
   // ===========================================================================
@@ -189,7 +193,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // -------------------------------------------------------------------------
     // Conteneur 1 — le noyau portable (cljc)
     // -------------------------------------------------------------------------
-    container NoyauPortable :: "src/cljc : évaluation de réseaux de distribution, portable JVM/JS (reader conditionals pour les différences de plateforme) [à construire]" {
+    container NoyauPortable :: "src/cljc : LA VERTICALE elle-même (évaluation de réseaux de distribution), portable JVM/JS ; utilisable DIRECTEMENT en back-end / batch sans UI (reader conditionals pour les différences de plateforme) [à construire]" {
       technology "Clojure/ClojureScript (.cljc)"
 
       // source: domaine Reseau ; REQ-NET-* [à construire]
@@ -229,12 +233,12 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // Conteneur 2 — le rendu web (cljs, à construire)
     // -------------------------------------------------------------------------
     // source: hephaistox#35 (phase 2, à construire)
-    container RenduWeb :: "src/cljs (à construire) : TOUTES les UI de présentation du vertical (dont le démonstrateur), posées sur le socle web ; build release copié dans la target de la landing" {
+    container RenduWeb :: "src/cljs (à construire) : les UI de présentation de la verticale ; le WIDGET de démonstration (jar + bundle cljs) en est le morceau embarqué par la landing, posé sur le socle web" {
       technology "ClojureScript (.cljs), shadow-cljs, socle web"
-      component DemonstrateurNetworkDesign :: "Montre un réseau, un scénario et sa robustesse en distribution [hephaistox#35, à construire]" {
+      component WidgetDeDemonstration :: "Widget cljs embarquable (le « ActiveX » de la démo) : montre un réseau, un scénario et sa robustesse en distribution ; UTILISE le cœur cljc — ce n'est qu'un morceau de la verticale [hephaistox#35, #47, à construire]" {
         consumes EvaluerUnScenario
         consumes ExposerLesHypotheses
-        provides RenduDesDemonstrateurs
+        provides RenduDuWidget
       }
     }
 
@@ -249,7 +253,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     connect Evaluation -> MaterialiserLesEntrees :: "consomme la demande réalisée matérialisée en amont"
     connect Evaluation -> ConstruireLeReseau :: "évalue un modèle validé"
     connect RenduWeb -> EvaluerUnScenario :: "affiche une évaluation"
-    connect Landing -> RenduWeb :: "sert le bundle du démonstrateur"
+    connect Landing -> RenduWeb :: "embarque le widget de démonstration (morceau de la verticale)"
 
     // -------------------------------------------------------------------------
     // Environnements d'exécution

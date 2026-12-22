@@ -12,7 +12,7 @@ organization {
 
   context AutoNetworkDesign (nd) {
     models Reseau, Stocks, Demande, Transport, Scenario, Evaluation
-    // Network Design est un VERTICAL (solution verticale, cas d'usage particularisé), pas un moteur comme auto-sim/auto-opti : le
+    // Network Design est une VERTICALE (cas d'usage particularisé), pas un moteur comme auto-sim/auto-opti : le
     // modèle est construit depuis une data map décrite par un schéma Malli PRÉCIS, dont on lit des CLÉS codées
     // en dur ; les ÉVÉNEMENTS du modèle sont eux aussi codés en dur (éventuellement conditionnels à la data map).
 

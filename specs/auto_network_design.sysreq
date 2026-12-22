@@ -304,16 +304,18 @@ requirements "Exigences non fonctionnelles" scoped-to NFR {
      sont tactiques, pas du temps réel ni de l'ordonnancement fin."
     priority should
 
-  REQ-NFR-006 "Solution (cas d'usage), pas moteur : clés et événements codés en dur" : ubiquitous
+  REQ-NFR-006 "Verticale (cas d'usage), pas moteur : clés et événements codés en dur" : ubiquitous
     :: "La famille Automaton distingue des MOTEURS (auto-sim, auto-opti : horizontaux, génériques) et des
-        SOLUTIONS VERTICALES. Network Design (comme le futur jobshop) est un VERTICAL — un cas d'usage
-        particularisé, un « modèle à appliquer ». NB : « solution » a un autre sens dans auto-opti (une solution
-        candidate évaluée) ; à ne pas confondre."
+        VERTICALES. Network Design (comme le futur job-shop) est une VERTICALE — un cas d'usage particularisé,
+        un « modèle à appliquer », un métier précis posé sur les moteurs. On n'emploie PAS « solution » : le mot
+        est déjà pris en auto-opti (un résultat candidat évalué)."
     "auto-network-design doit être un cas d'usage PARTICULARISÉ : les clés de la data map et les événements du
      modèle sont codés EN DUR (ils constituent le cas d'usage), éventuellement CONDITIONNELS à la data map (un
      élément absent → l'événement correspondant n'a pas lieu) ; l'ensemble des clés et des événements est
-     néanmoins décrit à l'avance. Seules les lois et valeurs restent des données. Le vertical fournit un ensemble
-     COMPLET : la data map d'entrée, les événements (et types d'événements) de simulation, et TOUTES les UI de
-     présentation ; l'enrichissement des bibliothèques reste possible."
+     néanmoins décrit à l'avance. Seules les lois et valeurs restent des données. La verticale est le cœur cljc,
+     utilisable directement en back-end / batch sans UI, et fournit un ensemble COMPLET : la data map d'entrée,
+     les événements (et types d'événements) de simulation, et toutes les UI de présentation. Le WIDGET (cljs)
+     embarqué par la landing n'en est qu'un morceau, pas la verticale. L'enrichissement des bibliothèques reste
+     possible."
     priority must
 }
