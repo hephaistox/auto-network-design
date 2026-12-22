@@ -1,7 +1,7 @@
 // Architecture d'auto-network-design — première version, écrite À NEUF (pas de code).
 // auto-network-design n'est pas un service : c'est une bibliothèque cljc chargée par un projet consommateur
 // (deps.edn), dans son processus — JVM pour les traitements et les tests, JavaScript au navigateur / Node.js.
-// Elle ÉVALUE la robustesse d'UN scénario logistique donné ; elle délègue le déroulé de simulation à auto-sim
+// Elle ÉVALUE la robustesse d'UN scénario donné ; elle délègue le déroulé de simulation à auto-sim
 // et l'aléa / les lois / les graines à auto-opti, par des ports de fonctions (comme auto-sim avec AleaEtLois).
 // Sens des dépendances : auto-network-design → auto-sim → auto-opti (jamais l'inverse).
 // Mécanisme commun Automaton : chaque brique expose un registre par défaut (map Nom → fabrique) + un
@@ -14,7 +14,7 @@
 // Hors périmètre v1, décidé : la GÉNÉRATION de scénarios (opérateur « perturbation »), le PARCOURS / la
 // comparaison de plusieurs scénarios, et l'OPTIMISATION (quels centres, quels stocks, quelles routes).
 
-architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux logistiques, portable JVM/JS, de la famille Automaton" {
+architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux de distribution, portable JVM/JS, de la famille Automaton" {
   requirements-source "auto_network_design.sysreq"
 
   // ===========================================================================
@@ -53,7 +53,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
   // ===========================================================================
   // Niveau 2/3 — le système, ses conteneurs, ses composants
   // ===========================================================================
-  system AutoNetworkDesign :: "Bibliothèque cljc d'évaluation de réseaux logistiques : réseau (graphe), stocks, demande, transport/reroutage, scénario, évaluation en distribution" {
+  system AutoNetworkDesign :: "Bibliothèque cljc d'évaluation de réseaux de distribution : réseau (graphe), stocks, demande, transport/reroutage, scénario, évaluation en distribution" {
     requirements-source "auto_network_design.sysreq"
 
     // -------------------------------------------------------------------------
@@ -165,7 +165,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // -------------------------------------------------------------------------
     // Conteneur 1 — le noyau portable (cljc)
     // -------------------------------------------------------------------------
-    container NoyauPortable :: "src/cljc : évaluation de réseaux logistiques, portable JVM/JS (reader conditionals pour les différences de plateforme) [à construire]" {
+    container NoyauPortable :: "src/cljc : évaluation de réseaux de distribution, portable JVM/JS (reader conditionals pour les différences de plateforme) [à construire]" {
       technology "Clojure/ClojureScript (.cljc)"
 
       // source: domaine Reseau ; REQ-NET-* [à construire]

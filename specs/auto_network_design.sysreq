@@ -2,7 +2,7 @@
 // Spécif écrit À NEUF (pas de code existant) : chaque exigence cite le critère d'acceptation (AC-…) du PRD
 // qu'elle réalise, et porte la mention « à construire » tant qu'aucune issue ne la décrit encore.
 // Le système nommé dans les énoncés est « auto-network-design » : la bibliothèque cljc d'évaluation TACTIQUE
-// de réseaux logistiques (distribution). Elle délègue le déroulé de simulation à auto-sim et l'aléa / les
+// de réseaux de distribution. Elle délègue le déroulé de simulation à auto-sim et l'aléa / les
 // graines à auto-opti, par des ports de fonctions (comme auto-sim avec AleaEtLois).
 // On dit « map » (jamais « carte ») et « réplication » (jamais « répétition »).
 // Contextes : Réseau (NET), Stocks (STK), Demande (DEM), Transport et reroutage (TRA), Scénario (SCE),

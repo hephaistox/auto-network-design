@@ -3,7 +3,7 @@
 
 product AutoNetworkDesign {
 
-  vision "auto-network-design évalue la ROBUSTESSE d'un réseau logistique multi-niveaux soumis aux
+  vision "auto-network-design évalue la ROBUSTESSE d'un réseau de distribution multi-niveaux soumis aux
           aléas et aux perturbations. À partir d'un réseau donné et d'un scénario décrit à l'avance,
           il simule le fonctionnement jour par jour sur de nombreuses réplications et rend, en
           DISTRIBUTION, les indicateurs clés — taux de service, coûts, ruptures, résilience — pour
@@ -37,7 +37,7 @@ product AutoNetworkDesign {
            routes de secours."
     frustrations "Les outils classiques donnent une moyenne déterministe et ne disent rien du risque
                   ni de la résilience."
-    context "Réseau européen, horizon de plusieurs mois, scénarios politiques/logistiques à éprouver."
+    context "Réseau européen, horizon de plusieurs mois, scénarios de perturbation (politiques, transport) à éprouver."
     weight primary
   }
 
@@ -78,7 +78,7 @@ product AutoNetworkDesign {
   // --- Features (v1 = évaluation d'un réseau donné) ---
 
   feature FEAT-001 {
-    description "Décrire un réseau logistique multi-niveaux : centres de distribution reliés par des
+    description "Décrire un réseau de distribution multi-niveaux : centres de distribution reliés par des
                  arcs ; un centre sert des clients et/ou d'autres centres. Familles et références de
                  produits. Stocks et stocks de sécurité par centre et par référence."
     status proposed
