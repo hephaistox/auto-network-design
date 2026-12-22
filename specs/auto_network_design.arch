@@ -235,7 +235,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // source: hephaistox#35 (phase 2, à construire)
     container RenduWeb :: "src/cljs (à construire) : les UI de présentation de la verticale ; le WIDGET de démonstration (jar + bundle cljs) en est le morceau embarqué par la landing, posé sur le socle web" {
       technology "ClojureScript (.cljs), shadow-cljs, socle web"
-      component WidgetDeDemonstration :: "Widget cljs embarquable (le « ActiveX » de la démo) : montre un réseau, un scénario et sa robustesse en distribution ; UTILISE le cœur cljc — ce n'est qu'un morceau de la verticale [hephaistox#35, #47, à construire]" {
+      component WidgetDeDemonstration :: "Widget cljs embarquable : l'UI de démo PLUS le cœur cljc compilé en JS (ce qu'il faut du moteur pour l'animer, comme Monte-Carlo) ; embarque le cœur mais n'EST pas le cœur — le back-end dépend du cljc directement [hephaistox#35, #47, à construire]" {
         consumes EvaluerUnScenario
         consumes ExposerLesHypotheses
         provides RenduDuWidget

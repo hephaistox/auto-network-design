@@ -206,6 +206,26 @@ product AutoNetworkDesign {
     }
   }
 
+  feature FEAT-009 {
+    description "Démonstration de la verticale : un jeu de données d'entrée (un réseau exemple) et un
+                 ensemble de scénarios exemples, prêts à lancer, montrant la verticale de bout en bout
+                 (construction du modèle → évaluation → indicateurs en distribution + hypothèses).
+                 Présentée par le widget (UI + cœur cljc compilé en JS), embarquée par la landing."
+    status proposed
+    stories {
+      US-009 "En tant que visiteur, je lance la démonstration sur des données et des scénarios fournis,
+              et je vois la robustesse du réseau en distribution." {
+        AC-009-01 "La démo embarque un jeu de données d'entrée (réseau exemple) et un ENSEMBLE de scénarios
+                   exemples, choisis dans le widget."
+        AC-009-02 "Chaque scénario choisi est évalué INDÉPENDAMMENT (une évaluation = un scénario) ; le
+                   widget montre les indicateurs en distribution et les hypothèses. Comparer les scénarios
+                   entre eux (parcours) reste hors v1."
+        AC-009-03 "La démo tourne dans le widget (cœur cljc compilé en JS) ; la même évaluation est
+                   reproductible en back-end sur le cœur cljc, à graine fixée."
+      }
+    }
+  }
+
   release "v1 : évaluation d'un réseau DONNÉ sous un scénario DONNÉ, indicateurs en distribution.
            Ultérieur : gestion/exploration de scénarios, puis optimisation (quels centres, quels
            stocks, quelles routes)."

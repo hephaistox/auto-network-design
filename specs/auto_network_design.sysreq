@@ -315,7 +315,7 @@ requirements "Exigences non fonctionnelles" scoped-to NFR {
      néanmoins décrit à l'avance. Seules les lois et valeurs restent des données. La verticale est le cœur cljc,
      utilisable directement en back-end / batch sans UI, et fournit un ensemble COMPLET : la data map d'entrée,
      les événements (et types d'événements) de simulation, et toutes les UI de présentation. Le WIDGET (cljs)
-     embarqué par la landing n'en est qu'un morceau, pas la verticale. L'enrichissement des bibliothèques reste
-     possible."
+     embarqué par la landing = l'UI de démo PLUS le cœur compilé en JS (ce qu'il faut pour l'animer) ; il
+     embarque le cœur mais n'est pas la verticale. L'enrichissement des bibliothèques reste possible."
     priority must
 }
