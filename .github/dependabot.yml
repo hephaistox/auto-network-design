@@ -1,0 +1,27 @@
+# GitHub actions and npm packages are kept up to date by Dependabot: security fixes as soon as an advisory
+# is published, other versions once a week, merged on main once validated (dependabot_merge.yml). Clojure
+# dependencies are upgraded by « Dependencies » (bb deps).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # A version published since less than 7 days waits; a security fix does not (socle:REQ-MAJ-007)
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # A version published since less than 7 days waits; a security fix does not (socle:REQ-MAJ-007)
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ['*']

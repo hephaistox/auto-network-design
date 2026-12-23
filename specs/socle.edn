@@ -1,0 +1,241 @@
+{:adopte ["socle_bibliotheque.sysreq"]
+ :exigences
+ {"socle_bibliotheque.sysreq"
+  {"REQ-BIB-001" {:titre "Code indépendant de la technologie"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "88da171b8213"}
+   "REQ-BIB-002" {:titre "Même comportement sur chaque plateforme"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "8d7e85805ea6"}
+   "REQ-BIB-003" {:titre "Appelée, jamais appelante"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "7e9d75793da5"}
+   "REQ-BIB-004" {:titre "Sans état propre"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "a3fe9197038d"}
+   "REQ-BIB-005" {:titre "Validation à la construction"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "c33b9d568e8e"}
+   "REQ-BIB-006" {:titre
+                  "Nouveau commit livré par un consommateur interne une fois ses contrôles réussis"
+                  :statut :tenue
+                  :preuve "deps_check.yml, et bb propagate --check du monorepo"
+                  :le "2026-12-23"
+                  :lu "563840e4dd12"}
+   "REQ-BIB-008" {:titre "Version candidate publiée seulement quand rien ne la bloque dans le dépôt"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "3983a8b6527e"}
+   "REQ-BIB-009"
+   {:titre
+    "Version finale publiée seulement quand tous les consommateurs internes ont validé sa version candidate"
+    :statut :ecart
+    :issue 16
+    :le "2026-12-23"
+    :lu "a85deb208885"}
+   "REQ-BIB-010" {:titre "Version égale à un commit validé"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "e23da9fb82b6"}
+   "REQ-BIB-011" {:titre "Version publiée immuable"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "c335f43cf504"}
+   "REQ-BIB-012" {:titre "Documentation de l'API de chaque version"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "bfb98216f1b8"}}
+  "socle_depot.sysreq"
+  {"REQ-CHD-001" {:titre "Livraison par la chaîne seulement"
+                  :statut :tenue
+                  :preuve "release.yml, seul à publier"
+                  :le "2026-12-23"
+                  :lu "f7e5948b63a2"}
+   "REQ-CHD-002"
+   {:titre "Tests réussis avant de livrer"
+    :statut :tenue
+    :preuve "bb deploy, dans release.yml, refuse un commit dont les contrôles ne sont pas réussis"
+    :le "2026-12-23"
+    :lu "1bbdf77db2cd"}
+   "REQ-CHD-003" {:titre "Contenu livré contrôlé"
+                  :statut :tenue
+                  :preuve "release.yml lance bb deps-used et bb vulns avant de publier"
+                  :le "2026-12-23"
+                  :lu "ddb1bac47a56"}
+   "REQ-CHD-011"
+   {:titre "Téléchargements qui résistent aux refus passagers"
+    :statut :tenue
+    :preuve
+    "Reprise après 30 puis 60 s dans chaque workflow ; miroir de Maven Central dans deps.edn"
+    :le "2026-12-23"
+    :lu "36779601f262"}
+   "REQ-CHD-012" {:titre "Outils de la chaîne à version fixée"
+                  :statut :tenue
+                  :preuve
+                  ".github/tool-versions.env, package-lock.json ; actions épinglées sur un commit"
+                  :le "2026-12-23"
+                  :lu "ecb4dae8731a"}
+   "REQ-CHD-015" {:titre "Essai avant la livraison"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "b9fe6d0c5f66"}
+   "REQ-CHD-016" {:titre "Droits minimaux de la chaîne"
+                  :statut :ecart
+                  :issue 15
+                  :le "2026-12-23"
+                  :lu "07a60e6388bc"}
+   "REQ-COD-001" {:titre "Code sans historique des modifications"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "bc96822f00fb"}
+   "REQ-COD-002" {:titre "Bibliothèques de l'organisation d'abord"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "a5fd653cfd45"}
+   "REQ-DPT-001" {:titre "Chaque changement vérifié"
+                  :statut :tenue
+                  :preuve "commit_validation.yml, à chaque push sur une branche"
+                  :le "2026-12-23"
+                  :lu "c420d42bb2b5"}
+   "REQ-DPT-002" {:titre "Licence déclarée"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "167d8b21514b"}
+   "REQ-DPT-003" {:titre "Dépendances utilisées seulement"
+                  :statut :tenue
+                  :preuve "bb deps-used, dans bb gha"
+                  :le "2026-12-23"
+                  :lu "6e1ec0036c51"}
+   "REQ-DPT-004" {:titre "Conformité au socle tenue à jour"
+                  :statut :tenue
+                  :preuve "bb deps-check, dans deps_check.yml, et ce registre"
+                  :le "2026-12-23"
+                  :lu "8675a7e37f42"}
+   "REQ-DPT-005" {:titre "Dépôt propre en fin de travail"
+                  :statut :tenue
+                  :preuve "bb tidy"
+                  :le "2026-12-23"
+                  :lu "7869291217df"}
+   "REQ-DPT-006" {:titre "Images livrées sans donnée personnelle cachée"
+                  :statut :sans-objet
+                  :raison "Le dépôt n'a pas d'image"
+                  :le "2026-12-23"
+                  :lu "0d22ea01b9d5"}
+   "REQ-DPT-007" {:titre "Même structure de dossiers dans chaque projet"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "e6192b83454c"}
+   "REQ-DPT-008" {:titre "Badges en tête du README"
+                  :statut :tenue
+                  :preuve "README.md : un badge par workflow, documentation, wiki et discussions"
+                  :le "2026-12-23"
+                  :lu "e9140f6a603f"}
+   "REQ-DPT-009" {:titre "Branche d'intégration protégée"
+                  :statut :tenue
+                  :preuve "Règle « Main » du dépôt : ni suppression ni réécriture"
+                  :le "2026-12-23"
+                  :lu "450e635280e5"}
+   "REQ-EXP-002" {:titre "Licence des ressources livrées"
+                  :statut :sans-objet
+                  :raison "Le dépôt ne livre ni police, ni image, ni autre ressource d'un tiers"
+                  :le "2026-12-23"
+                  :lu "e42007c3754d"}
+   "REQ-LIV-003" {:titre "Pas de dépendance inutile livrée"
+                  :statut :tenue
+                  :preuve "bb deps-used : une dépendance livrée, utilisée"
+                  :le "2026-12-23"
+                  :lu "f33eb56854c2"}
+   "REQ-LIV-005" {:titre "Spécifications publiées à chaque livraison"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "11d8efd1b9c4"}
+   "REQ-LIV-006" {:titre "Code documenté à chaque livraison"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "1f3c559f8625"}
+   "REQ-MAJ-001" {:titre "Mise à jour des dépendances"
+                  :statut :tenue
+                  :preuve "bb deps, lancé par dependencies.yml"
+                  :le "2026-12-23"
+                  :lu "5a3e419f741d"}
+   "REQ-MAJ-002" {:titre "Mises à jour proposées chaque semaine"
+                  :statut :tenue
+                  :preuve "dependencies.yml, chaque semaine ; .github/dependabot.yml"
+                  :le "2026-12-23"
+                  :lu "746f01d1a768"}
+   "REQ-MAJ-003" {:titre "Correctifs de sécurité proposés automatiquement"
+                  :statut :tenue
+                  :preuve
+                  "vulnerabilities.yml lance dependencies.yml quand une faille est trouvée sur main"
+                  :le "2026-12-23"
+                  :lu "5451af40da0b"}
+   "REQ-MAJ-004" {:titre "Failles cherchées à chaque changement"
+                  :statut :tenue
+                  :preuve "vulnerabilities.yml : bb vulns à chaque push et chaque matin"
+                  :le "2026-12-23"
+                  :lu "e67a6e11e3f8"}
+   "REQ-MAJ-005"
+   {:titre "Mise à jour vérifiée avant d'être fusionnée"
+    :statut :tenue
+    :preuve
+    "dependencies.yml et dependabot_merge.yml n'avancent main qu'après chaque contrôle réussi"
+    :le "2026-12-23"
+    :lu "15cd4f1c5c85"}
+   "REQ-MAJ-006" {:titre "Mise à jour validée fusionnée sur la branche d'intégration"
+                  :statut :tenue
+                  :preuve "dependencies.yml et dependabot_merge.yml"
+                  :le "2026-12-23"
+                  :lu "6eabe56602bf"}
+   "REQ-MAJ-007"
+   {:titre "Délai avant d'adopter une version externe"
+    :statut :tenue
+    :preuve
+    "bb deps ne propose une version externe que 7 jours après sa publication ; cooldown de .github/dependabot.yml"
+    :le "2026-12-23"
+    :lu "727f6356942e"}
+   "REQ-MAJ-008" {:titre "Chaîne d'intégration hors de portée des mises à jour automatiques"
+                  :statut :tenue
+                  :preuve "Versions des outils dans .github/tool-versions.env, hors des workflows"
+                  :le "2026-12-23"
+                  :lu "85793f7bbfaa"}
+   "REQ-MAJ-009" {:titre "Dépendances internes à jour exigées sur la branche d'intégration"
+                  :statut :tenue
+                  :preuve "bb deps-check, dans deps_check.yml"
+                  :le "2026-12-23"
+                  :lu "61054d0cd02c"}
+   "REQ-SEC-012" {:titre "Aucun secret exposé"
+                  :statut :ecart
+                  :issue 15
+                  :le "2026-12-23"
+                  :lu "8fb0e5bc3d27"}
+   "REQ-SEC-014" {:titre "Pas de dépendance vulnérable livrée"
+                  :statut :tenue
+                  :preuve "bb vulns : aucune faille critique ou haute dans ce qui est livré"
+                  :le "2026-12-23"
+                  :lu "fd38f6369120"}
+   "REQ-STR-001" {:titre "Tests par propriété pour ce qui vaut pour toute entrée"
+                  :statut :ecart
+                  :issue 16
+                  :le "2026-12-23"
+                  :lu "daa74c1d8720"}}}}
