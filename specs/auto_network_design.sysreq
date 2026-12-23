@@ -265,6 +265,19 @@ requirements "Évaluation" scoped-to Evaluation {
      des graines à auto-sim (moteur + façade auto-sim.alea), à travers des ports de fonctions. auto-opti n'est
      atteint qu'en transitif en v1 (voir REQ-NFR-004)."
     priority must
+
+  REQ-EVA-007 "Les événements du modèle (codés en dur)" : ubiquitous
+    source "à construire ; cadrage"
+    :: "On est en événements DISCRETS : pas de clôture périodique de journée (ce serait de la simulation par
+        activité). Les indicateurs sortent des changements d'état (tb-var) ; la ventilation dans le temps se fait
+        après coup sur la trace."
+    "La simulation du réseau doit faire tourner les types d'événements suivants (codés en dur, éventuellement
+     conditionnels à la data map) : (1) demande client — quantité agrégée à une date, pas une commande spot ;
+     (2) passage sous le point de commande → réappro vers le centre d'approvisionnement ; (3) décision
+     d'allocation — servir en tout/partie ou mettre en attente ; (4) expédition — choix de la route + tirage du
+     délai ; (5) arrivée — stock remonte, demandes en attente servies ; (6) début/fin de rupture ; (7) début/fin
+     d'aléa sur une liaison. Pas d'événement de clôture périodique."
+    priority must
 }
 
 // -----------------------------------------------------------------------------

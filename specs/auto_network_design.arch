@@ -217,6 +217,9 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
       }
       // source: domaine Scenario [à construire] — données déjà construites, pas de tirage
       component ScenarioResolu :: "Un scénario DÉJÀ construit (liste d'aléas) appliqué au réseau pendant une résolution ; la génération/le parcours de scénarios sont HORS v1 [à construire]" {}
+      // ÉVÉNEMENTS du modèle (codés en dur, REQ-EVA-007, domaine EvenementsModule) : demande client, passage sous
+      // le point de commande, décision d'allocation, expédition, arrivée, début/fin de rupture, début/fin d'aléa.
+      // Pas de clôture périodique (événements DISCRETS) ; indicateurs via tb-var, ventilation temporelle sur la trace.
       // source: domaine Evaluation ; REQ-EVA-* [à construire]
       component Evaluation :: "Résout UN scénario sur N réplications via auto-sim, agrège chaque indicateur EN DISTRIBUTION, le rend agrégé et ventilable par axe [à construire]" {
         provides EvaluerUnScenario

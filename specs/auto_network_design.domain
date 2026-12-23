@@ -9,9 +9,10 @@ organization {
   subdomain Transport core :: "Acheminement sur les arcs : délai aléatoire, coût ; reroutage par règle (route principale + liste ordonnée de secours, choix au départ)"
   subdomain Scenario supporting :: "Un scénario DÉJÀ CONSTRUIT, consommé tel quel par l'évaluation : les aléas subis par le réseau (arc ralenti × facteur ou bloqué sur une fenêtre de temps). GÉNÉRER des scénarios (par perturbation) est une couche séparée, hors v1"
   subdomain Evaluation core :: "Simuler un scénario sur N réplications et rendre les indicateurs EN DISTRIBUTION ; délègue l'exécution à auto-sim / auto-opti"
+  subdomain Simulation core :: "Les TYPES D'ÉVÉNEMENTS (codés en dur) que la simulation du réseau fait tourner (demande, réappro, allocation, expédition, arrivée, rupture, aléa) ; pas de clôture périodique — on est en événements DISCRETS"
 
   context AutoNetworkDesign (nd) {
-    models Reseau, Stocks, Demande, Transport, Scenario, Evaluation
+    models Reseau, Stocks, Demande, Transport, Scenario, Evaluation, Simulation
     // Network Design est une VERTICALE (cas d'usage particularisé), pas un moteur comme auto-sim/auto-opti : le
     // modèle est construit depuis une data map décrite par un schéma Malli PRÉCIS, dont on lit des CLÉS codées
     // en dur ; les ÉVÉNEMENTS du modèle sont eux aussi codés en dur (éventuellement conditionnels à la data map).
@@ -207,6 +208,24 @@ organization {
       // Ports vers l'extérieur (comme auto-sim avec AleaEtLois) :
       //  - MoteurDeSimulation : déroulé jour-par-jour + réplications (auto-sim)
       //  - Replications        : séquence de graines + exécution (auto-opti, REQ-EXE-002 / REQ-GRA)
+    }
+
+    // #######################################################################
+    // Simulation — les événements (codés en dur) que le modèle fait tourner
+    // #######################################################################
+    module EvenementsModule :: "Les TYPES D'ÉVÉNEMENTS (codés en dur) de la simulation du réseau ; éventuellement conditionnels à la data map (ex. réseau sans nœud intermédiaire → pas de réappro inter-centres) [à construire]" {
+      enum TypeDEvenement :: "Les événements du modèle Network Design, avec un exemple chacun" {
+        demandeClient :: "Une DEMANDE (quantité AGRÉGÉE à une date, pas une commande spot) pour une référence, sur un point du réseau. Le mélange prévision/commande se fait EN AMONT (data map) ; la simulation ne voit que la demande. Ex. 120 u. de REF-A au point C12 le jour 30"
+        passageSousPointDeCommande :: "La position de stock d'un (centre, référence) passe sous son seuil → déclenche une demande de réapprovisionnement vers le centre d'approvisionnement (principal/secours). Ex. stock de REF-A à Lyon tombe à 40 < seuil 50 → réappro vers Marseille"
+        decisionDAllocation :: "Un centre décide de servir une demande en TOUT, en PARTIE, ou de la mettre en ATTENTE, selon son stock. Ex. demande 120, stock 80 → sert 80, met 40 en attente"
+        expedition :: "Départ d'une expédition : on choisit la route (principale puis secours, figée au départ) et on TIRE le délai de transport. Ex. Marseille→Lyon, principale libre, délai tiré à 3 jours"
+        arrivee :: "Arrivée au centre (le stock remonte, on sert les demandes en attente) ou chez le client. Ex. +200 u. de REF-A à Lyon le jour 33, les 40 en attente servies"
+        ruptureDebutFin :: "DÉBUT de rupture quand une demande ne peut être servie faute de stock ; FIN quand toutes les demandes en attente sont servies. Ex. rupture de REF-A à Lyon du jour 30 au jour 33"
+        aleaDebutFin :: "DÉBUT / FIN d'un aléa sur une liaison (blocage ou ralentissement), posé à l'avance dans le scénario. Ex. liaison Marseille→Lyon bloquée du jour 28 au jour 35"
+      }
+      // PAS de clôture périodique de journée : on est en événements DISCRETS, pas en simulation par activité.
+      // Les indicateurs se calculent à partir des CHANGEMENTS D'ÉTAT (tb-var) ; la ventilation dans le temps se
+      // fait APRÈS COUP sur la trace.
     }
   }
 }
