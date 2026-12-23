@@ -32,8 +32,10 @@
 //    landing embarque — pas la verticale : pour du back-end on prend le cljc, pas le widget.
 // Network Design offre aussi des PRIMITIVES pour CONSTRUIRE cette data map (couche spécifique au domaine, ex.
 // mensualiser une demande annuelle avec variations) ; leur part aléatoire passe par auto-sim.alea.
-// Convention de données : une chaîne ne sert qu'à l'affichage ; les noms sont des mots-clés, notés string faute
-// de type mot-clé dans Specy. On dit « map » (jamais « carte »), « réplication » (jamais « répétition »).
+// Convention de données : une chaîne ne sert qu'à l'affichage ; les noms sont des mots-clés NAMESPACÉS (aliasés
+// sous nd), notés string faute de type mot-clé dans Specy. La data map d'entrée utilise ces mots-clés namespacés,
+// et la construction passe par des REGISTRES de fabriques (motif Automaton, comme auto-sim). On dit « map »
+// (jamais « carte »), « réplication » (jamais « répétition »).
 // Principe clé : l'ALÉA est matérialisé EN AMONT depuis la graine ; l'évaluation rejoue des entrées DONNÉES
 // (scénario déjà construit, demande réalisée) et ne tire rien — SAUF les délais de transport, tirés à la
 // consommation sur un flux dérivé de la graine (option B), car leur consommation dépend du déroulé.
@@ -162,7 +164,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // Interfaces (ce que l'utilisateur appelle, et ce que le domaine attend)
     // -------------------------------------------------------------------------
     // source: domaine Reseau/Stocks ; REQ-NET-001/003/004, REQ-STK-*
-    interface ConstruireLeReseau :: "Construire le modèle depuis la data map (lecture de CLÉS codées en dur) et le valider (graphe multi-échelon, produits, stocks, politiques, approvisionnements)" {
+    interface ConstruireLeReseau :: "Construire le modèle depuis la data map (mots-clés NAMESPACÉS, lecture de CLÉS codées en dur, fabriques par REGISTRES comme auto-sim) et le valider contre le schéma Malli (graphe multi-échelon, produits, stocks, politiques, approvisionnements)" {
       construireReseau(donnees: ValeurEdn, registre: Registre) : Modele
       validerReseau(modele: Modele) : ValeurEdn           // refuse une référence vers un élément inconnu (REQ-NET-003)
     }

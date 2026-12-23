@@ -25,7 +25,9 @@ requirements "Réseau : topologie et produits" scoped-to Reseau {
      politiques, approvisionnements, modèle de demande), auto-network-design doit la valider contre un schéma
      Malli précis et spécifique au domaine, puis construire le modèle Network Design à partir de cette map. Le
      modèle va chercher ses éléments dans des CLÉS spécifiques de la map (liste des centres, des liaisons, des
-     lead times, etc.)."
+     lead times, etc.). La data map utilise des mots-clés NAMESPACÉS (aliasés sous nd) ; la construction s'appuie
+     sur des REGISTRES (motif Automaton, comme auto-sim : des fabriques par mot-clé, que l'utilisateur peut
+     enrichir)."
     priority must
 
   REQ-NET-005 "Primitives de construction de la data map (couche spécifique au domaine)" : ubiquitous
