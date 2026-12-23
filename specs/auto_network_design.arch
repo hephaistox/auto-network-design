@@ -248,7 +248,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
       // SÉPARATION à tenir : [GÉNÉRIQUE] = réutilisable, à faire DANS la couche simulation (auto-sim), pas propre
       // au network design ; [SPÉCIFIQUE] = propre à la verticale. Le widget anime UNE réplication à la fois ; les
       // histogrammes portent sur TOUTES les réplications.
-      component BarreDePilotage :: "En haut : choisir un SCÉNARIO (par nom) puis une RÉPLICATION (par UID, avec pire/meilleur/médiane/moyenne épinglés en tête) [GÉNÉRIQUE] ; choisir l'indicateur de la carte de chaleur, la granularité temporelle, la famille [SPÉCIFIQUE] ; boutons de lecture [GÉNÉRIQUE] [à construire]" {}
+      component BarreDePilotage :: "En haut : choisir un SCÉNARIO (par nom) puis une RÉPLICATION (par UID, avec pire/meilleur/médiane/plus proche de la moyenne épinglés en tête — aucune réplication n'est la moyenne) [GÉNÉRIQUE] ; choisir l'indicateur de la carte de chaleur, la granularité temporelle, la famille [SPÉCIFIQUE] ; boutons de lecture [GÉNÉRIQUE] [à construire]" {}
       component VueReseau :: "Canevas à éléments positionnés et sélectionnables — RÉUTILISÉ du portfolio de la simulation [GÉNÉRIQUE] ; graphe abstrait groupé par RÉGION ; par centre, buffers DDMRP (rouge/jaune/vert) agrégés par famille, détail par référence à la sélection ; flux animés ; liaisons bloquées/ralenties en couleur [SPÉCIFIQUE] [à construire]" {
         consumes EvaluerUnScenario
       }

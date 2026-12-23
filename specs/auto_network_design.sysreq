@@ -346,7 +346,7 @@ requirements "Interface (widget)" scoped-to Evaluation {
         chaleur / granularité / famille"
     "La barre de pilotage doit permettre de choisir un SCÉNARIO (par son nom) puis une RÉPLICATION. Les
      réplications sont désignées par des identifiants (UID), avec des entrées notables ÉPINGLÉES en tête (pire,
-     meilleur, médiane, moyenne…). Elle doit aussi permettre de choisir l'indicateur de la carte de chaleur, la
+     meilleur, médiane, la plus proche de la moyenne… — aucune réplication n'EST la moyenne). Elle doit aussi permettre de choisir l'indicateur de la carte de chaleur, la
      granularité temporelle et la famille de produits, et porter les boutons de lecture."
     priority must
 
