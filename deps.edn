@@ -1,0 +1,32 @@
+{:aliases
+ {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.10.1241"}}
+         :main-opts ["-m" "antq.core"]}
+  :clj-test-runner {:exec-fn cognitect.test-runner.api/test
+                    :extra-deps {com.cognitect/test-runner
+                                 {:git/url "https://github.com/cognitect-labs/test-runner"
+                                  :sha "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}}
+  :cljs-deps {:extra-deps {metosin/malli #:mvn{:version "0.16.1"}
+                           thheller/shadow-cljs {:mvn/version "2.28.19"}}
+              :extra-paths ["src/cljc" "test/cljc" "test/resources"]}
+  :codox {:exec-args
+          {:description "auto-network-design : la verticale Network Design, posée sur les moteurs auto-sim / auto-opti."
+           :doc-paths ["docs/codox"]
+           :metadata {:doc/format :markdown}
+           :name "auto-network-design"
+           :source-uri
+           "https://github.com/hephaistox/auto-network-design/blob/{version}/{filepath}#L{line}"}
+          :exec-fn codox.main/generate-docs
+          :extra-deps {codox/codox {:mvn/version "0.10.8"}}}
+  :repl {:exec-args {:port 7004}
+         :exec-fn auto-build.repl.entry-point/start
+         :extra-deps {cider/cider-nrepl {:mvn/version "0.50.2"}
+                      io.github.hephaistox/auto-build {:git/sha
+                                                       "201095ef920eb891319ba038254a97844c52bd95"}
+                      refactor-nrepl/refactor-nrepl {:mvn/version "3.10.0"}}
+         :extra-paths ["test/cljc" "test/resources"]}
+  :test-clj {:extra-paths ["test/cljc" "test/resources"]
+             :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/cljc"]}}
+ ;; Network Design ne dépend QUE d'auto-sim en v1 ; auto-opti arrive en transitif (façade auto-sim.alea).
+ ;; SHA = HEAD main d'auto-sim au 2026-12-23, à figer/valider.
+ :deps {io.github.hephaistox/auto-sim {:git/sha "f2b8b3e3fcfc74760c719467835065be037cac65"}}
+ :paths ["src/cljc" "resources"]}
