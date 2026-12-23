@@ -283,6 +283,83 @@ requirements "Évaluation" scoped-to Evaluation {
 }
 
 // -----------------------------------------------------------------------------
+// Interface (le widget) — en séparant le GÉNÉRIQUE simulation du SPÉCIFIQUE network design
+// -----------------------------------------------------------------------------
+// Chaque exigence est marquée [GÉNÉRIQUE] (réutilisable, à faire DANS la couche simulation / auto-sim) ou
+// [SPÉCIFIQUE] (propre à la verticale network design). Barre de pilotage en haut, boutons de lecture comme
+// Monte-Carlo. Le widget anime UNE réplication à la fois ; les histogrammes portent sur TOUTES les réplications.
+
+requirements "Interface (widget)" scoped-to Evaluation {
+  prd-source "auto_network_design.prd"
+
+  REQ-UI-001 "Quatre vues + une barre de pilotage" : ubiquitous
+    source "cadrage ; à construire"
+    "Le widget doit présenter quatre vues — réseau, indicateurs (en distribution), ventilation, hypothèses — et
+     une BARRE DE PILOTAGE en haut avec des boutons de lecture (comme Monte-Carlo)."
+    priority must
+
+  REQ-UI-002 "Vue réseau sur un canevas réutilisé de la simulation" : ubiquitous
+    source "cadrage ; à construire"
+    :: "[GÉNÉRIQUE] le canevas lui-même ; carte ou graphe ne changent que les coordonnées des points"
+    "La vue réseau doit être un CANEVAS à éléments positionnés et sélectionnables, RÉUTILISANT le composant
+     canevas du portfolio de la simulation. Par défaut, un graphe abstrait groupé par RÉGION."
+    priority must
+
+  REQ-UI-003 "Vue réseau : buffers DDMRP, flux, aléas" : ubiquitous
+    depends-on REQ-UI-002
+    source "cadrage ; à construire"
+    :: "[SPÉCIFIQUE] contenu propre au network design"
+    "Sur le canevas, chaque centre doit montrer son stock sous forme de BUFFER DDMRP (trois zones : rouge = stock
+     de sécurité, jaune = jusqu'au point de commande, vert au-dessus), AGRÉGÉ par famille, avec le détail par
+     référence à la sélection du centre ; les expéditions sont des flux animés sur les liaisons ; les liaisons
+     bloquées ou ralenties sont mises en couleur."
+    priority must
+
+  REQ-UI-004 "Vue indicateurs : histogrammes + convergence" : ubiquitous
+    source "AC-007-02 ; cadrage ; à construire"
+    :: "[GÉNÉRIQUE] l'histogramme sur réplications et la courbe de convergence ; [SPÉCIFIQUE] le jeu d'indicateurs"
+    "Pour chaque indicateur (taux de service, coûts de stock et de transport, ruptures, retards), le widget doit
+     afficher un HISTOGRAMME sur les réplications, marquant la moyenne et le pire (p. ex. le 5 % défavorable),
+     plus une COURBE DE CONVERGENCE de la moyenne (comme Monte-Carlo) pour juger du nombre de réplications."
+    priority must
+
+  REQ-UI-005 "Vue ventilation : filtrage, carte de chaleur, temps à la semaine" : ubiquitous
+    depends-on REQ-UI-002
+    source "AC-007-04 ; cadrage ; à construire"
+    :: "[SPÉCIFIQUE]"
+    "Sélectionner un centre ou une liaison doit filtrer les indicateurs sur cet élément ; un mode CARTE DE CHALEUR
+     doit colorer les centres selon un indicateur choisi (p. ex. les ruptures) ; la courbe d'un indicateur dans
+     le temps doit être à la SEMAINE par défaut (~100 points sur deux ans), avec un zoom par fenêtre jusqu'au jour."
+    priority must
+
+  REQ-UI-006 "Vue hypothèses : panneau + surbrillance" : ubiquitous
+    depends-on REQ-UI-002
+    source "FEAT-008 ; cadrage ; à construire"
+    :: "[SPÉCIFIQUE]"
+    "La vue hypothèses doit lister les hypothèses de construction ; au survol de l'une, les éléments concernés
+     s'éclairent sur le canevas (p. ex. « stock de sécurité en couverture » fait ressortir les centres concernés)."
+    priority should
+
+  REQ-UI-007 "Barre de pilotage : choisir scénario puis réplication, et les réglages" : ubiquitous
+    source "cadrage ; à construire"
+    :: "[GÉNÉRIQUE] choisir un scénario (par nom) puis une réplication ; [SPÉCIFIQUE] les réglages carte de
+        chaleur / granularité / famille"
+    "La barre de pilotage doit permettre de choisir un SCÉNARIO (par son nom) puis une RÉPLICATION. Les
+     réplications sont désignées par des identifiants (UID), avec des entrées notables ÉPINGLÉES en tête (pire,
+     meilleur, médiane, moyenne…). Elle doit aussi permettre de choisir l'indicateur de la carte de chaleur, la
+     granularité temporelle et la famille de produits, et porter les boutons de lecture."
+    priority must
+
+  REQ-UI-008 "Le canevas anime UNE réplication, les histogrammes portent sur toutes" : ubiquitous
+    depends-on REQ-UI-001
+    source "cadrage ; à construire"
+    :: "[GÉNÉRIQUE] un canevas animé ne peut montrer qu'une réplication à la fois"
+    "Le canevas animé ne doit montrer qu'UNE réplication à la fois (celle choisie dans la barre de pilotage),
+     tandis que les histogrammes d'indicateurs portent sur TOUTES les réplications du scénario."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
 // Exigences non fonctionnelles
 // -----------------------------------------------------------------------------
 
