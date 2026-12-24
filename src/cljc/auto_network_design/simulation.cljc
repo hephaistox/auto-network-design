@@ -41,8 +41,11 @@
   "Map [origine destination] -> {:cout <coût transport> :delai <délai déterministe>}."
   [reseau]
   (into {}
-        (map (fn [{:nd/keys [origine destination cout-transport delai]}]
-               [[origine destination] {:cout cout-transport :delai (arrondi (:nd/moyenne delai))}]))
+        (map (fn [{:nd/keys [origine destination cout-transport delai]}] [[origine destination]
+                                                                          {:cout cout-transport
+                                                                           :delai (arrondi
+                                                                                   (:nd/moyenne
+                                                                                    delai))}]))
         (:nd/arcs reseau)))
 
 (defn- stocks-initiaux
@@ -56,8 +59,9 @@
   "Map noeud -> {:principal <centre> :secours [<centre> …]}."
   [reseau]
   (into {}
-        (map (fn [{:nd/keys [noeud-servi principal secours]}]
-               [noeud-servi {:principal principal :secours (vec secours)}]))
+        (map (fn [{:nd/keys [noeud-servi principal secours]}] [noeud-servi {:principal principal
+                                                                            :secours (vec
+                                                                                      secours)}]))
         (:nd/approvisionnements reseau)))
 
 (defn- points-de-commande
@@ -90,7 +94,11 @@
 
 (defn- journalise
   [state date message]
-  (update state :nd/journal (fnil conj []) {:nd/jour date :nd/message message}))
+  (update state
+          :nd/journal
+          (fnil conj [])
+          {:nd/jour date
+           :nd/message message}))
 
 (defn imprimer-journal
   "Affiche le journal d'un résultat de simulation, une ligne par événement."
@@ -121,21 +129,22 @@
         appro (appro-index reseau)
         pdc (points-de-commande reseau appro)]
     {;; Une demande (quantité agrégée à une date) déclenche la décision d'allocation.
-     :demande (fn [event-return {:nd/keys [client reference quantite]} bucket]
-                (-> event-return
-                    (update ::sim/state
-                            journalise
-                            bucket
-                            (str "demande " client "/" reference " x" quantite))
-                    (planifier #::sim{:type :allocation
-                                      :bucket bucket
-                                      :nd/client client
-                                      :nd/reference reference
-                                      :nd/quantite quantite})))
+     :demande
+     (fn [event-return {:nd/keys [client reference quantite]}
+          bucket]
+       (->
+         event-return
+         (update ::sim/state journalise bucket (str "demande " client "/" reference " x" quantite))
+         (planifier #::sim{:type :allocation
+                           :bucket bucket
+                           :nd/client client
+                           :nd/reference reference
+                           :nd/quantite quantite})))
      ;; Allocation : servir selon le stock du centre principal du client (ses secours
      ;; serviront quand une liaison pourra être bloquée, #6), puis contrôler le point de
      ;; commande.
-     :allocation (fn [event-return {:nd/keys [client reference quantite]} bucket]
+     :allocation (fn [event-return {:nd/keys [client reference quantite]}
+                      bucket]
                    (let [state (::sim/state event-return)
                          centre (get-in appro [client :principal])
                          dispo (get-in state [:nd/stocks [centre reference]] 0)
@@ -145,9 +154,11 @@
                                     (update :nd/demande-total (fnil + 0) quantite)
                                     (update :nd/servie-total (fnil + 0) servie)
                                     (journalise bucket
-                                                (str "allocation " centre " -> " client "/"
-                                                     reference " demandé " quantite " servi "
-                                                     servie)))
+                                                (str "allocation " centre
+                                                     " -> " client
+                                                     "/" reference
+                                                     " demandé " quantite
+                                                     " servi " servie)))
                          sous-seuil? (and (contains? pdc [centre reference])
                                           (<= (position-de-stock state' centre reference)
                                               (get-in pdc [[centre reference] :seuil])))]
@@ -164,37 +175,36 @@
                                                      :nd/centre centre
                                                      :nd/reference reference}))))
      ;; Passage sous le point de commande : commander Q à la première source utilisable.
-     :reappro (fn [event-return {:nd/keys [centre reference]} bucket]
-                (let [state (::sim/state event-return)
-                      {:keys [quantite-commande source-principale secours]} (get pdc
-                                                                                 [centre reference])
-                      sources (into [source-principale] secours)
-                      source (first (filter #(pos? (get-in state [:nd/stocks [% reference]] 0))
-                                            sources))]
-                  (if (nil? source)
-                    (update event-return
-                            ::sim/state
-                            journalise
-                            bucket
-                            (str "réappro IMPOSSIBLE " centre "/" reference
-                                 " (aucune source avec stock)"))
-                    (let [dispo-source (get-in state [:nd/stocks [source reference]] 0)
-                          q (min quantite-commande dispo-source)
-                          state' (-> state
-                                     (update-in [:nd/stocks [source reference]] - q)
-                                     (update-in [:nd/en-commande [centre reference]] (fnil + 0) q)
-                                     (update :nd/nb-reapprovisionnements (fnil inc 0))
-                                     (journalise bucket
-                                                 (str "réappro " source " -> " centre "/" reference
-                                                      " x" q)))]
-                      (-> (assoc event-return ::sim/state state')
-                          (planifier #::sim{:type :expedition
-                                            :bucket bucket
-                                            :nd/origine source
-                                            :nd/destination centre
-                                            :nd/vers-centre true
-                                            :nd/reference reference
-                                            :nd/quantite q}))))))
+     :reappro
+     (fn [event-return {:nd/keys [centre reference]}
+          bucket]
+       (let [state (::sim/state event-return)
+             {:keys [quantite-commande source-principale secours]} (get pdc [centre reference])
+             sources (into [source-principale] secours)
+             source (first (filter #(pos? (get-in state [:nd/stocks [% reference]] 0)) sources))]
+         (if (nil? source)
+           (update event-return
+                   ::sim/state
+                   journalise
+                   bucket
+                   (str "réappro IMPOSSIBLE " centre "/" reference " (aucune source avec stock)"))
+           (let [dispo-source (get-in state [:nd/stocks [source reference]] 0)
+                 q (min quantite-commande dispo-source)
+                 state' (-> state
+                            (update-in [:nd/stocks [source reference]] - q)
+                            (update-in [:nd/en-commande [centre reference]] (fnil + 0) q)
+                            (update :nd/nb-reapprovisionnements (fnil inc 0))
+                            (journalise
+                             bucket
+                             (str "réappro " source " -> " centre "/" reference " x" q)))]
+             (-> (assoc event-return ::sim/state state')
+                 (planifier #::sim{:type :expedition
+                                   :bucket bucket
+                                   :nd/origine source
+                                   :nd/destination centre
+                                   :nd/vers-centre true
+                                   :nd/reference reference
+                                   :nd/quantite q}))))))
      ;; Départ d'expédition : coût de transport + délai déterministe, puis arrivée.
      :expedition (fn [event-return {:nd/keys [origine destination vers-centre reference quantite]}
                       bucket]
@@ -205,9 +215,19 @@
                                    (-> state
                                        (update :nd/cout-transport (fnil + 0) cout)
                                        (journalise bucket
-                                                   (str "expédition " origine " -> " destination "/"
-                                                        reference " x" quantite " (coût " cout
-                                                        ", délai " delai "j)")))))
+                                                   (str "expédition "
+                                                        origine
+                                                        " -> "
+                                                        destination
+                                                        "/"
+                                                        reference
+                                                        " x"
+                                                        quantite
+                                                        " (coût "
+                                                        cout
+                                                        ", délai "
+                                                        delai
+                                                        "j)")))))
                          (planifier #::sim{:type :arrivee
                                            :bucket (+ bucket delai)
                                            :nd/destination destination
@@ -215,22 +235,21 @@
                                            :nd/reference reference
                                            :nd/quantite quantite}))))
      ;; Arrivée : dans un centre, le stock remonte et l'on-order se solde ; chez un client, livré.
-     :arrivee (fn [event-return {:nd/keys [destination vers-centre reference quantite]} bucket]
-                (update event-return
-                        ::sim/state
-                        (fn [state]
-                          (if vers-centre
-                            (-> state
-                                (update-in [:nd/stocks [destination reference]] (fnil + 0) quantite)
-                                (update-in [:nd/en-commande [destination reference]] (fnil - 0)
-                                           quantite)
-                                (journalise bucket
-                                            (str "réappro reçu " destination "/" reference " x"
-                                                 quantite)))
-                            (journalise state
-                                        bucket
-                                        (str "arrivée " destination "/" reference " x"
-                                             quantite))))))}))
+     :arrivee (fn [event-return {:nd/keys [destination vers-centre reference quantite]}
+                   bucket]
+                (update
+                 event-return
+                 ::sim/state
+                 (fn [state]
+                   (if vers-centre
+                     (-> state
+                         (update-in [:nd/stocks [destination reference]] (fnil + 0) quantite)
+                         (update-in [:nd/en-commande [destination reference]] (fnil - 0) quantite)
+                         (journalise bucket
+                                     (str "réappro reçu " destination "/" reference " x" quantite)))
+                     (journalise state
+                                 bucket
+                                 (str "arrivée " destination "/" reference " x" quantite))))))}))
 
 ;; --------------------------------------------------------------------------
 ;; Modèle et exécution

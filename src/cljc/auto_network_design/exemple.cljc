@@ -3,6 +3,8 @@
   namespacés (alias `nd`). Point de départ concret (issue #1) avant le schéma Malli
   et les registres de construction (issue #4). Portable JVM/JS : une simple donnée.")
 
+;; Mise en forme gardée à la main : `bb format` mettrait une quantité par ligne.
+;!zprint {:format :skip}
 (def reseau-exemple
   "Data map d'un réseau simple : un hub (Paris), deux centres régionaux (Lyon, Lille),
   deux clients, deux familles et trois références, avec stocks initiaux, politiques de

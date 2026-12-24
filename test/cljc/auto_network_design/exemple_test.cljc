@@ -9,9 +9,18 @@
     (let [m exemple/reseau-exemple]
       (is (map? m))
       (is (every? #(contains? m %)
-                  [:nd/horizon-jours :nd/familles :nd/references :nd/centres :nd/clients
-                   :nd/arcs :nd/approvisionnements :nd/stocks :nd/politiques :nd/demande]))))
-  (testing "le réseau d'exemple a bien trois centres, deux clients, deux familles et trois références"
+                  [:nd/horizon-jours
+                   :nd/familles
+                   :nd/references
+                   :nd/centres
+                   :nd/clients
+                   :nd/arcs
+                   :nd/approvisionnements
+                   :nd/stocks
+                   :nd/politiques
+                   :nd/demande]))))
+  (testing
+    "le réseau d'exemple a bien trois centres, deux clients, deux familles et trois références"
     (let [m exemple/reseau-exemple]
       (is (= 3 (count (:nd/centres m))))
       (is (= 2 (count (:nd/clients m))))

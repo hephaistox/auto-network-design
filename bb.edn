@@ -5,6 +5,11 @@
   :requires [;;NOTE Should be as small as possible to ensure `lconnect`
              ;;can start whatever the state of the code is.
              [auto-build.os.exit-codes]]
+  auto-build-pin {:doc "Check auto-build is pinned on its latest commit"
+                  :requires [[auto-build.tasks.maintenance :as maintenance]
+                             [auto-build.echo :refer [level1-header]]]
+                  :task (-> (or (maintenance/check-auto-build level1-header ".") 0)
+                            exit)}
   bp {:doc "Before push"
       :task (binding [exit (fn [exit-code & _] (when-not (zero? exit-code) exit-code))]
               (-> (or (run 'format)
@@ -46,11 +51,6 @@
                      [auto-build.echo :refer [level1-header]]]
           :task (-> (task-deploy/deploy level1-header "." "main" (current-task))
                     exit)}
-  auto-build-pin {:doc "Check auto-build is pinned on its latest commit"
-                  :requires [[auto-build.tasks.maintenance :as maintenance]
-                             [auto-build.echo :refer [level1-header]]]
-                  :task (-> (or (maintenance/check-auto-build level1-header ".") 0)
-                            exit)}
   deps {:doc "Upgrade dependencies: auto-build pin and clojure ones (npm is left to Dependabot)"
         :requires [[auto-build.tasks.maintenance :as maintenance]
                    [auto-build.echo :refer [level1-header]]]
