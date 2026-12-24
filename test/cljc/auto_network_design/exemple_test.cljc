@@ -17,11 +17,8 @@
       (is (= 2 (count (:nd/clients m))))
       (is (= 2 (count (:nd/familles m))))
       (is (= 3 (count (:nd/references m))))))
-  (testing "le stock de sécurité se décline dans ses deux modes (quantité, couverture)"
-    (let [modes (into #{}
-                      (map #(get-in % [:nd/stock-de-securite :nd/mode]))
-                      (:nd/politiques exemple/reseau-exemple))]
-      (is (contains? modes :quantite))
-      (is (contains? modes :couverture))))
+  (testing "chaque politique porte un seuil fixe et une quantité de commande"
+    (is (every? #(and (:nd/seuil %) (:nd/quantite-commande %))
+                (:nd/politiques exemple/reseau-exemple))))
   (testing "au moins un approvisionnement porte une route de secours"
     (is (some #(seq (:nd/secours %)) (:nd/approvisionnements exemple/reseau-exemple)))))

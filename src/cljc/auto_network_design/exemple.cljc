@@ -58,21 +58,21 @@
                 #:nd{:centre :centre/lyon :reference :ref/p1 :quantite 200}
                 #:nd{:centre :centre/lyon :reference :ref/a1 :quantite 120}
                 #:nd{:centre :centre/lille :reference :ref/p1 :quantite 150}]
+       ;; Point de commande FIXE (:nd/seuil) + quantité fixe. Le stock de sécurité (modes
+       ;; quantité / couverture) n'est pas encore codé : il sera ajouté — données ET
+       ;; traitement — dans une issue dédiée, pour que la data map reste alignée sur le code.
        :politiques [#:nd{:centre :centre/lyon
                          :reference :ref/p1
                          :seuil 120
-                         :quantite-commande 200
-                         :stock-de-securite #:nd{:mode :quantite :valeur 50}}
+                         :quantite-commande 200}
                     #:nd{:centre :centre/lyon
                          :reference :ref/a1
                          :seuil 60
-                         :quantite-commande 100
-                         :stock-de-securite #:nd{:mode :couverture :valeur 7}}
+                         :quantite-commande 100}
                     #:nd{:centre :centre/lille
                          :reference :ref/p1
                          :seuil 90
-                         :quantite-commande 150
-                         :stock-de-securite #:nd{:mode :quantite :valeur 40}}]
+                         :quantite-commande 150}]
        :demande [#:nd{:client :client/marseille
                       :reference :ref/p1
                       :prevision-journaliere 20
