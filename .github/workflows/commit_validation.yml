@@ -1,77 +1,99 @@
 name: Commit validation
+# Runs `bb gha`, and nothing else: a new check is added there, never here, so the same ones run on the developer's
+# computer (auto-build:REQ-QUA-013). Validated once per commit: a branch moved by a fast-forward keeps the validation of its commit.
 on:
-  # Called by « Dependencies » on the branch it proposes, as its own pushes don't trigger workflows
-  workflow_call:
-    inputs:
-      ref:
-        description: Branch to validate, the triggering one when empty
-        type: string
-        required: false
+  # By hand: when a push started none. By « Dependencies » and « Dependabot merge » too, whose
+  # pushes trigger no workflow
+  workflow_dispatch:
   push:
-     branches: '**'
-     # This setup to commit on commit only - as the check is not tag dependant --> https://stackoverflow.com/questions/64708371/how-to-run-github-workflow-on-every-commit-of-a-push
-     # When the commit is rebase, it is most often creating a new predecessor so a new commit sha. It is made on purpose to test this again, in case the rebasing automatic conflict resolution would create something harmful
+    branches: ['**', '!gh-pages']
+concurrency:
+  # A new push stops the validation of the former one
+  group: validation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   clojure:
     permissions:
        contents: read
-    strategy:
-      matrix:
-        os: [ubuntu-latest] # , windows-latest There is a path issue
-                # macOS-latest is removed to save github costs
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
           fetch-depth: 0
+      - name: Versions of the tools
+        # Fixed in .github/tool-versions.env, out of the workflows (socle:REQ-CHD-012, socle:REQ-MAJ-008)
+        run: grep -E '^[A-Z0-9_]+=' .github/tool-versions.env >> "$GITHUB_ENV"
       - name: Cache clojure dependencies
-        uses: actions/cache@v6
+        # Restored before the first bb or clojure call, so a run does not depend on Maven Central and
+        # GitHub answering: both refuse robots with 429 at times (socle:REQ-CHD-011)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /home/runner/.m2/repository
-          key: cljdeps-${{ hashFiles('deps.edn', 'bb.edn') }}
-          restore-keys: cljdeps-
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+            ~/.deps.clj
+          key: cljdeps-${{ github.workflow }}-${{ hashFiles('deps.edn', 'bb.edn') }}
+          restore-keys: cljdeps-${{ github.workflow }}-
       - name: Install java
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: 'zulu'
-          java-version: '22'
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
       - name: Install clojure tools
         # See https://github.com/DeLaGuardo/setup-clojure/commits/main/
-        uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 #v13.7.0
+        uses: DeLaGuardo/setup-clojure@904f30e4c15ed93873427f018aac3de830a2f04a #v13.8.0
         with:
-          cli: 1.12.8.1686             # Clojure CLI based on tools.deps
-          bb: 1.13.230                 # Babashka
-          clj-kondo: 2026.12.01        # Clj-kondo
-          zprint: 1.3.0                # zprint
-      - name: auto-build pinned on its latest commit
-        run: bb auto-build-pin
-      - name: Lint
-        run: bb lint -v
+          cli: ${{ env.CLOJURE_CLI_VERSION }}
+          bb: ${{ env.BB_VERSION }}
+          clj-kondo: ${{ env.CLJ_KONDO_VERSION }}
+          zprint: ${{ env.ZPRINT_VERSION }}
+      - name: Dependencies of bb
+        # The first bb call fetches what bb.edn declares (auto-build in a project): a source that refuses it
+        # is tried again 30 then 60 s later (socle:REQ-CHD-011)
+        run: |
+          for attempt in 1 2 3; do
+            bb prepare && exit 0
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::The dependencies of bb could not be fetched, tried again in $((attempt * 30)) s"
+            sleep $((attempt * 30))
+          done
       - name: Setup zprint
         run: echo "{:search-config? true}" >> ~/.zprintrc
-      - name: Install fd-find
+      - name: Install fd
+        # At a fixed version, checked against its SHA-256, both kept up to date by `bb deps` (socle:REQ-CHD-012);
+        # a refused download is tried again 30 then 60 s later (socle:REQ-CHD-011)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y fd-find
+          for attempt in 1 2 3; do
+            curl -fsSL -o "$RUNNER_TEMP/fd.tgz" \
+              "https://github.com/sharkdp/fd/releases/download/v$FD_VERSION/fd-v$FD_VERSION-x86_64-unknown-linux-musl.tar.gz" && break
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::fd could not be downloaded, tried again in $((attempt * 30)) s"
+            sleep $((attempt * 30))
+          done
+          echo "$FD_SHA256  $RUNNER_TEMP/fd.tgz" | sha256sum -c --quiet -
+          tar xzf "$RUNNER_TEMP/fd.tgz" -C "$RUNNER_TEMP"
           mkdir -p ~/.local/bin
-          ln -s "$(which fdfind)" ~/.local/bin/fd
+          cp "$RUNNER_TEMP/fd-v$FD_VERSION-x86_64-unknown-linux-musl/fd" ~/.local/bin/fd
           echo "$HOME/.local/bin" >> $GITHUB_PATH
-      - name: format again to check the code pushed was uptodate
-        run: bb format -v
-      - name: Write git diff - show what has been changed by zprint
-        run: git diff
-      - name: Pushed code should already be formatted
-        # See https://github.com/CatChen/check-git-status-action
-        uses: CatChen/check-git-status-action@bde80484b437cece974f79da735a5cd1dfdc9b0b #v1
+      - name: Install node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          fail-if-not-clean: true
-          request-changes-if-not-clean: false
-          push-if-not-clean: false
-      - name: test code in clojure
-        run: bb clj-test test-clj -v
-      - name: test code in clojurescript
-        run: bb cljs-node-test all -v
-      - name: print infos just for debugging, and the logs
-        run: bb heph-info
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install the npm packages at the versions of package-lock.json
+        # npx would otherwise fetch the latest shadow-cljs, not the one fixed (socle:REQ-CHD-012)
+        run: npm ci
+      - name: bb gha
+        # A dependency source that refuses a download (429), fails (5xx) or does not answer is tried again, 30 then 60 s
+        # later; a failing test is not (socle:REQ-CHD-011)
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if bb gha 2>&1 | tee "$RUNNER_TEMP/gha.log"; then exit 0; fi
+            grep -qE 'Could not transfer artifact|Failed to read artifact descriptor|(HTTP|status code:) (429|5[0-9][0-9])|Too Many Requests|unable to access|Connection (reset|timed out)' \
+              "$RUNNER_TEMP/gha.log" || exit 1
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::A dependency source refused a download, run again in $((attempt * 30)) s"
+            sleep $((attempt * 30))
+          done

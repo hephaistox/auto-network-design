@@ -1,7 +1,7 @@
 {
   "name": "auto-network-design",
   "repository": "https://github.com/hephaistox/auto-network-design",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {},
   "private": true,
   "description": "Verticale Network Design (Hephaistox), posée sur auto-sim / auto-opti",
@@ -9,7 +9,7 @@
   "author": "Hephaistox <info@hephaistox.com>",
   "workspaces": [],
   "devDependencies": {
-    "shadow-cljs": "^2.28.20",
+    "shadow-cljs": "3.6.0",
     "source-map-support": "^0.5.21"
   }
 }

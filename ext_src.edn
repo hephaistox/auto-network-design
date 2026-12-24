@@ -1,0 +1,11 @@
+;; Files shared by the hephaistox projects, copied from their source project by `bb copy`: change them there.
+;; commit_validation.yml and dependabot.yml are not shared: their steps and ecosystems depend on the project.
+{com.github.hephaistox/auto-build {:files [".zprintrc"
+                                           ".github/scripts/integrate.sh"
+                                           ".github/workflows/release.yml"
+                                           ".github/workflows/vulnerabilities.yml"
+                                           ".github/workflows/dependencies.yml"
+                                           ".github/workflows/dependabot_merge.yml"
+                                           ".github/workflows/deps_check.yml"
+                                           ".github/workflows/docs.yml"
+                                           ".github/tool-versions.env"]}}

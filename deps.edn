@@ -1,12 +1,12 @@
 {:aliases
- {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.10.1241"}}
+ {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}
+                org.slf4j/slf4j-nop {:mvn/version "2.0.20"}}
          :main-opts ["-m" "antq.core"]}
   :clj-test-runner {:exec-fn cognitect.test-runner.api/test
                     :extra-deps {com.cognitect/test-runner
                                  {:git/url "https://github.com/cognitect-labs/test-runner"
                                   :sha "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}}
-  :cljs-deps {:extra-deps {metosin/malli #:mvn{:version "0.16.1"}
-                           thheller/shadow-cljs {:mvn/version "2.28.19"}}
+  :cljs-deps {:extra-deps {thheller/shadow-cljs {:mvn/version "3.6.0"}}
               :extra-paths ["src/cljc" "test/cljc" "test/resources"]}
   :codox
   {:exec-args
@@ -22,13 +22,14 @@
   :repl {:exec-args {:port 7004}
          :exec-fn auto-build.repl.entry-point/start
          :extra-deps {cider/cider-nrepl {:mvn/version "0.50.2"}
-                      io.github.hephaistox/auto-build {:git/sha
-                                                       "6380265754945bcc9d98aed6be9169a00808c1dd"}
                       refactor-nrepl/refactor-nrepl {:mvn/version "3.10.0"}}
          :extra-paths ["test/cljc" "test/resources"]}
   :test-clj {:extra-paths ["test/cljc" "test/resources"]
              :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/cljc"]}}
  ;; Network Design ne dépend QUE d'auto-sim en v1 ; auto-opti arrive en transitif (façade auto-sim.alea).
- ;; SHA = HEAD main d'auto-sim après la réécriture « start from scratch » (moteur auto-sim.engine.*).
- :deps {io.github.hephaistox/auto-sim {:git/sha "28b9649c635c9a5556e346f99330be181520f150"}}
+ :deps {com.github.hephaistox/auto-sim {:git/sha "34fd8735357276c5466629d0ac45566ffd74a319"
+                                        :hephaistox/dir "../auto_sim"}}
+ ;; Google's mirror slows robots less than Maven Central, kept as a second source (socle:REQ-CHD-011)
+ :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
+             "maven-central" {:url "https://repo1.maven.org/maven2/"}}
  :paths ["src/cljc" "resources"]}
