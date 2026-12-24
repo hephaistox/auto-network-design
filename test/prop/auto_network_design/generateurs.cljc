@@ -9,7 +9,8 @@
   []
   (gen/fmap (fn [moyenne]
               #:nd{:loi :normale
-                   :moyenne moyenne})
+                   :moyenne moyenne
+                   :ecart-type 1})
             (gen/choose 0 9)))
 
 (defn- gen-arc
@@ -58,6 +59,7 @@
                                 (gen/fmap (fn [[seuil quantite]]
                                             #:nd{:centre centre
                                                  :reference reference
+                                                 :regle :point-de-commande
                                                  :seuil seuil
                                                  :quantite-commande quantite})
                                           (gen/tuple (gen/choose 0 100) (gen/choose 1 200)))))
@@ -69,7 +71,13 @@
                                               :reference reference
                                               :quantites quantites})
                                        (gen/vector (gen/choose 0 50) 0 15))))]
-    #:nd{:centres (mapv (fn [id] #:nd{:id id}) centres)
+    #:nd{:horizon-jours 15
+         :familles [:famille/f]
+         :references (mapv (fn [id]
+                             #:nd{:id id
+                                  :famille :famille/f})
+                           references)
+         :centres (mapv (fn [id] #:nd{:id id}) centres)
          :clients (mapv (fn [id] #:nd{:id id}) clients)
          :arcs arcs
          :approvisionnements appros

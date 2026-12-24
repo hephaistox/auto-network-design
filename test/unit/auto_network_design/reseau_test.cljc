@@ -42,3 +42,26 @@
                           :cljs ExceptionInfo)
                   e
                   (:nd/erreurs (ex-data e))))))))
+
+(deftest forme-refusee-test
+  (testing "une donnée mal formée est citée avec son chemin et ce qui était attendu"
+    (is (= [#:nd{:erreur :donnee-mal-formee
+                 :chemin [:nd/arcs 1 :nd/cout-transport]
+                 :attendu "un nombre positif ou nul est attendu"}
+            #:nd{:erreur :donnee-mal-formee
+                 :chemin [:nd/demande 0 :nd/quantites 2]
+                 :attendu "un nombre est attendu"}]
+           (sort-by (comp str :nd/chemin)
+                    (reseau/erreurs (-> exemple/reseau-exemple
+                                        (assoc-in [:nd/arcs 1 :nd/cout-transport] -1)
+                                        (assoc-in [:nd/demande 0 :nd/quantites 2] "12")))))))
+  (testing "une loi inconnue est refusée en citant celles du registre"
+    (is (= [":nd/loi doit nommer une entrée du registre : [:constante :normale]"]
+           (map :nd/attendu
+                (reseau/erreurs
+                 (assoc-in exemple/reseau-exemple [:nd/arcs 0 :nd/delai :nd/loi] :inconnue))))))
+  (testing "un centre et un client ne partagent pas leur identifiant"
+    (is (some #(= [:doublon :nd/noeuds [:centre/paris]]
+                  ((juxt :nd/erreur :nd/collection :nd/element) %))
+              (reseau/erreurs
+               (update exemple/reseau-exemple :nd/clients conj #:nd{:id :centre/paris}))))))

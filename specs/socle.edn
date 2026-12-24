@@ -31,10 +31,9 @@
     :lu "a3fe9197038d"}
    "REQ-BIB-005"
    {:titre "Validation à la construction"
-    :statut :ecart
-    :issue 4
-    :raison
-    "reseau/valider refuse un approvisionnement sans arc et un client sans approvisionnement, mais le reste de la data map n'est pas validé (clés, types, extrémités des arcs) ; executer valide à chaque appel, modele ne valide pas"
+    :statut :tenue
+    :preuve
+    "simulation/modele valide une seule fois, à la construction, registres et réseau ; reseau/erreurs cite le chemin de chaque valeur refusée et ce qui était attendu (tests reseau-test, registres-test, reseau-prop-test)"
     :le "2026-12-24"
     :lu "1ca78f1644c8"}
    "REQ-BIB-006"
@@ -75,10 +74,9 @@
     :lu "1fc5cc4e45cd"}
    "REQ-BIB-012"
    {:titre "Documentation de l'API de chaque version"
-    :statut :ecart
-    :issue 16
-    :raison
-    "release.yml lance docs.yml pour chaque version, mais GitHub Pages n'est pas activé : la documentation de l'API ne serait pas en ligne"
+    :statut :tenue
+    :preuve
+    "docs.yml, appelé par release.yml : bb docs publie la documentation codox de chaque version sur gh-pages, que sert GitHub Pages ; génération essayée le 2026-12-24 ; aucune version n'est encore publiée"
     :le "2026-12-24"
     :lu "bfb98216f1b8"}
    "REQ-BIB-013"
@@ -204,7 +202,7 @@
    {:titre "Licence déclarée"
     :statut :tenue
     :preuve
-    "LICENSE.md, à la racine : AGPL-3.0, que nomme package.json (« SEE LICENSE IN LICENSE.md »)"
+    "LICENSE.md, à la racine, et COMMERCIAL.md pour la licence commerciale : AGPL-3.0, que nomme package.json (« SEE LICENSE IN LICENSE.md »)"
     :le "2026-12-23"
     :lu "167d8b21514b"}
    "REQ-DPT-003"
@@ -342,19 +340,17 @@
     :lu "f33eb56854c2"}
    "REQ-LIV-005"
    {:titre "Spécifications publiées à chaque livraison"
-    :statut :ecart
-    :issue 16
-    :raison
-    "GitHub Pages n'est pas activé (has_pages = false) : les pages ne seraient pas en ligne. Les quatre modèles de specs/ se convertissent (specy convert --strict, 2026-12-24)"
+    :statut :tenue
+    :preuve
+    "docs.yml, appelé par release.yml : bb docs publie les modèles de specs/ sur gh-pages, que sert GitHub Pages ; specy convert --strict réussit sur les quatre (2026-12-24) ; aucune version n'est encore publiée"
     :le "2026-12-24"
     :lu "11d8efd1b9c4"}
    "REQ-LIV-006"
    {:titre "Code documenté à chaque livraison"
-    :statut :ecart
-    :issue 16
-    :raison
-    "Même manque que REQ-LIV-005 : docs.yml produit la documentation codox, mais GitHub Pages n'est pas activé"
-    :le "2026-12-23"
+    :statut :tenue
+    :preuve
+    "docs.yml : bb docs lit src/ avec codox, au même endroit que les spécifications ; lien vers chaque source par :source-uri ; génération essayée le 2026-12-24"
+    :le "2026-12-24"
     :lu "1f3c559f8625"}
    "REQ-LIV-007" {:titre "Fichier construit fidèle à ses sources"
                   :statut :sans-objet

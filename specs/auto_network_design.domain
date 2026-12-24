@@ -19,7 +19,7 @@ organization Hephaistox {
     // #######################################################################
     // Réseau
     // #######################################################################
-    module ReseauModule :: "Topologie et produits [auto-network-design.reseau — à construire]" {
+    module ReseauModule :: "Topologie et produits [auto-network-design.reseau, auto-network-design.schema]" {
       value Centre :: "Un centre de distribution : tient du stock, sert des clients et/ou d'autres centres" {
         fields {
           identifiant : string required
@@ -82,6 +82,7 @@ organization Hephaistox {
       }
       value PolitiqueDeReappro :: "Point de commande : sous le seuil, commander une quantité fixe auprès du centre d'approvisionnement (principal ou secours, cf. Approvisionnement)" {
         fields {
+          regle : string required :: "Nom de la règle, dans un registre que l'utilisateur enrichit (REQ-NFR-002) ; :point-de-commande est fournie"
           seuil : decimal required :: "Couvre la demande pendant le délai de transport + le stock de sécurité"
           quantiteCommande : decimal required :: "Quantité fixe commandée"
           stockDeSecurite : StockDeSecurite required

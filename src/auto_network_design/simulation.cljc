@@ -11,11 +11,12 @@
   Le déroulé est DÉTERMINISTE : une seule réplication, sans aléa (demande = vecteur de
   quantités par jour, délai = moyenne de l'arc) :
   * événements `:demande`, `:allocation`, `:reappro`, `:expedition`, `:arrivee` ;
-  * réapprovisionnement (s, Q) sur la position de stock, SEUIL FIXE (`:nd/seuil`), source
-    principale puis secours ;
+  * réapprovisionnement (s, Q) sur la position de stock, selon la règle de chaque politique
+    (`:nd/regle`), source principale puis secours ;
   * indicateurs : taux de service, coût de transport, nombre de réapprovisionnements."
   (:require
    [auto-network-design.exemple    :as exemple]
+   [auto-network-design.registres  :as registres]
    [auto-network-design.reseau     :as reseau]
    [auto-sim                       :as-alias sim]
    [auto-sim.engine.event-ordering :as ordering]
@@ -28,14 +29,14 @@
 ;; --------------------------------------------------------------------------
 
 (defn- arcs-index
-  "Map [origine destination] -> {:cout <coût transport> :delai <délai déterministe>}."
-  [reseau]
+  "Map [origine destination] -> {:cout <coût transport> :delai <délai déterministe>}.
+  Le délai est celui que rend la loi de l'arc, prise dans le registre `lois`, arrondi au jour."
+  [reseau lois]
   (into {}
-        (map (fn [{:nd/keys [origine destination cout-transport delai]}] [[origine destination]
-                                                                          {:cout cout-transport
-                                                                           :delai (math/round
-                                                                                   (:nd/moyenne
-                                                                                    delai))}]))
+        (map (fn [{:nd/keys [origine destination cout-transport delai]}]
+               [[origine destination]
+                {:cout cout-transport
+                 :delai (math/round ((get-in lois [(:nd/loi delai) :f]) delai))}]))
         (:nd/arcs reseau)))
 
 (defn- stocks-initiaux
@@ -54,16 +55,16 @@
                                                                                       secours)}]))
         (:nd/approvisionnements reseau)))
 
-(defn- points-de-commande
-  "Map [centre reference] -> {:seuil s :quantite-commande Q :source-principale P :secours [...]}.
-  Le seuil est le point de commande FIXE donné par la politique (`:nd/seuil`)."
-  [reseau appro]
+(defn- politiques-index
+  "Map [centre reference] -> {:a-commander f :source-principale P :secours [...]}, où `f` est la règle de la
+  politique, prise dans le registre `regles` : position de stock -> quantité à commander."
+  [reseau appro regles]
   (into {}
-        (map (fn [{:nd/keys [centre reference seuil quantite-commande]}]
+        (map (fn [{:nd/keys [centre reference regle]
+                   :as politique}]
                (let [{:keys [principal secours]} (get appro centre)]
                  [[centre reference]
-                  {:seuil seuil
-                   :quantite-commande quantite-commande
+                  {:a-commander ((get-in regles [regle :f]) politique)
                    :source-principale principal
                    :secours (vec secours)}])))
         (:nd/politiques reseau)))
@@ -113,11 +114,12 @@
 ;; --------------------------------------------------------------------------
 
 (defn evenements
-  "Construit le `::sim/event-registry` (type -> exécution) pour ce `reseau`."
-  [reseau]
-  (let [arcs (arcs-index reseau)
+  "Construit le `::sim/event-registry` (type -> exécution) pour ce `reseau`, dont les lois et
+  les règles sont prises dans `registres`."
+  [reseau registres]
+  (let [arcs (arcs-index reseau (:nd/lois registres))
         appro (appro-index reseau)
-        pdc (points-de-commande reseau appro)]
+        politiques (politiques-index reseau appro (:nd/regles registres))]
     {;; Une demande (quantité agrégée à une date) déclenche la décision d'allocation.
      :demande
      (fn [event-return {:nd/keys [client reference quantite]}
@@ -131,8 +133,8 @@
                            :nd/reference reference
                            :nd/quantite quantite})))
      ;; Allocation : servir selon le stock du centre principal du client (ses secours
-     ;; servent quand une liaison est bloquée : à construire, #6), puis contrôler le point de
-     ;; commande.
+     ;; servent quand une liaison est bloquée : à construire, #6), puis demander à la règle du
+     ;; centre s'il faut commander.
      :allocation (fn [event-return {:nd/keys [client reference quantite]}
                       bucket]
                    (let [state (::sim/state event-return)
@@ -149,9 +151,10 @@
                                                      "/" reference
                                                      " demandé " quantite
                                                      " servi " servie)))
-                         sous-seuil? (and (contains? pdc [centre reference])
-                                          (<= (position-de-stock state' centre reference)
-                                              (get-in pdc [[centre reference] :seuil])))]
+                         {:keys [a-commander]} (get politiques [centre reference])
+                         commander? (and a-commander
+                                         (pos? (a-commander
+                                                (position-de-stock state' centre reference))))]
                      (cond-> (assoc event-return ::sim/state state')
                        (pos? servie) (planifier #::sim{:type :expedition
                                                        :bucket bucket
@@ -160,41 +163,45 @@
                                                        :nd/vers-centre false
                                                        :nd/reference reference
                                                        :nd/quantite servie})
-                       sous-seuil? (planifier #::sim{:type :reappro
-                                                     :bucket bucket
-                                                     :nd/centre centre
-                                                     :nd/reference reference}))))
-     ;; Passage sous le point de commande : commander Q à la première source utilisable.
+                       commander? (planifier #::sim{:type :reappro
+                                                    :bucket bucket
+                                                    :nd/centre centre
+                                                    :nd/reference reference}))))
+     ;; Réapprovisionnement : commander à la première source qui a du stock. La quantité est relue ici : une
+     ;; commande déjà partie le même jour compte dans la position, et n'est pas passée deux fois.
      :reappro
      (fn [event-return {:nd/keys [centre reference]}
           bucket]
        (let [state (::sim/state event-return)
-             {:keys [quantite-commande source-principale secours]} (get pdc [centre reference])
+             {:keys [a-commander source-principale secours]} (get politiques [centre reference])
+             quantite (a-commander (position-de-stock state centre reference))
              sources (into [source-principale] secours)
              source (first (filter #(pos? (get-in state [:nd/stocks [% reference]] 0)) sources))]
-         (if (nil? source)
+         (cond
+           (not (pos? quantite)) event-return
+           (nil? source)
            (update event-return
                    ::sim/state
                    journalise
                    bucket
                    (str "réappro IMPOSSIBLE " centre "/" reference " (aucune source avec stock)"))
-           (let [dispo-source (get-in state [:nd/stocks [source reference]] 0)
-                 q (min quantite-commande dispo-source)
-                 state' (-> state
-                            (update-in [:nd/stocks [source reference]] - q)
-                            (update-in [:nd/en-commande [centre reference]] (fnil + 0) q)
-                            (update :nd/nb-reapprovisionnements (fnil inc 0))
-                            (journalise
-                             bucket
-                             (str "réappro " source " -> " centre "/" reference " x" q)))]
-             (-> (assoc event-return ::sim/state state')
-                 (planifier #::sim{:type :expedition
-                                   :bucket bucket
-                                   :nd/origine source
-                                   :nd/destination centre
-                                   :nd/vers-centre true
-                                   :nd/reference reference
-                                   :nd/quantite q}))))))
+           :else (let [dispo-source (get-in state [:nd/stocks [source reference]] 0)
+                       q (min quantite dispo-source)
+                       state' (-> state
+                                  (update-in [:nd/stocks [source reference]] - q)
+                                  (update-in [:nd/en-commande [centre reference]] (fnil + 0) q)
+                                  (update :nd/nb-reapprovisionnements (fnil inc 0))
+                                  (journalise
+                                   bucket
+                                   (str "réappro " source " -> " centre "/" reference " x" q)))]
+                   (-> (assoc event-return ::sim/state state')
+                       (planifier #::sim{:type :expedition
+                                         :bucket bucket
+                                         :nd/origine source
+                                         :nd/destination centre
+                                         :nd/vers-centre true
+                                         :nd/reference reference
+                                         :nd/quantite q}))))))
      ;; Départ d'expédition : coût de transport + délai déterministe, puis arrivée.
      :expedition (fn [event-return {:nd/keys [origine destination vers-centre reference quantite]}
                       bucket]
@@ -255,10 +262,16 @@
                    (ordering/fields :nd/reference)))
 
 (defn modele
-  "Le modèle auto-sim : un sorter et le registre d'exécutions."
-  [reseau]
-  #::sim{:sorter (sorter)
-         :event-registry (evenements reseau)})
+  "Construit le modèle auto-sim de `reseau` : un sorter et le registre d'exécutions.
+
+  Les paramètres sont validés ici, une seule fois : des registres mal formés ou un réseau incohérent
+  (`reseau/valider`) lèvent une `ex-info` qui cite chaque erreur. `registres` donne les lois de délai et les
+  règles de réapprovisionnement, ceux de la bibliothèque par défaut (`registres/defaut`)."
+  ([reseau] (modele reseau registres/defaut))
+  ([reseau registres]
+   (let [registres (registres/valider registres)]
+     #::sim{:sorter (sorter)
+            :event-registry (evenements (reseau/valider reseau registres) registres)})))
 
 (defn- evenements-demande
   "Les événements `:demande` : un par quantité de `:nd/quantites`, pour chaque
@@ -295,10 +308,11 @@
 (defn executer
   "Exécute une simulation déterministe (une réplication) de `reseau` sur les `nb-jours`
   premiers jours de demande, 30 par défaut, et rend son `resultat`.
-  Un réseau incohérent est refusé avant de simuler (voir `reseau/valider`)."
+  Un réseau incohérent est refusé avant de simuler (voir `modele`, qui reçoit `registres`)."
   ([reseau] (executer reseau 30))
-  ([reseau nb-jours]
-   (-> (modele (reseau/valider reseau))
+  ([reseau nb-jours] (executer reseau nb-jours registres/defaut))
+  ([reseau nb-jours registres]
+   (-> (modele reseau registres)
        (scheduler/initial-snapshot 0 (etat-initial reseau) (evenements-demande reseau nb-jours))
        scheduler/continue
        resultat)))

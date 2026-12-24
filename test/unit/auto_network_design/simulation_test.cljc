@@ -69,3 +69,27 @@
     (is (= [2518 1949 5600 12]
            ((juxt :nd/demande-total :nd/servie-total :nd/cout-transport :nd/nb-reapprovisionnements)
             (simulation/executer-exemple 60))))))
+
+(deftest une-seule-commande-par-passage-sous-le-seuil-test
+  (testing "deux demandes servies le même jour sous le seuil ne passent qu'une commande"
+    (let [reseau (-> exemple/reseau-exemple
+                     (update :nd/approvisionnements
+                             (partial mapv
+                                      #(if (= :client/rennes (:nd/noeud-servi %))
+                                         (assoc % :nd/principal :centre/lyon)
+                                         %)))
+                     (update :nd/arcs
+                             conj
+                             #:nd{:origine :centre/lyon
+                                  :destination :client/rennes
+                                  :delai #:nd{:loi :constante
+                                              :valeur 2}
+                                  :cout-transport 50})
+                     (assoc :nd/demande
+                            [#:nd{:client :client/marseille
+                                  :reference :ref/p1
+                                  :quantites [100]}
+                             #:nd{:client :client/rennes
+                                  :reference :ref/p1
+                                  :quantites [10]}]))]
+      (is (= 1 (:nd/nb-reapprovisionnements (simulation/executer reseau 1)))))))

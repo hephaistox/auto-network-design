@@ -51,3 +51,83 @@
                                            :client client})
                                     oublies))
                           (set (refus reseau)))))
+
+;; --------------------------------------------------------------------------
+;; Forme et citations (REQ-NET-001, REQ-NET-003)
+;; --------------------------------------------------------------------------
+
+(defn- chemins-de-maps
+  "Le chemin de chaque map de `donnee`, elle comprise."
+  [donnee]
+  (letfn [(chemins [chemin x]
+            (cond
+              (map? x) (cons chemin (mapcat (fn [[cle v]] (chemins (conj chemin cle) v)) x))
+              (vector? x) (mapcat (fn [indice v] (chemins (conj chemin indice) v)) (range) x)))]
+    (chemins [] donnee)))
+
+(defn- modifier [donnee chemin f] (if (seq chemin) (update-in donnee chemin f) (f donnee)))
+
+(def ^:private gen-reseau-et-map
+  (gen/let [reseau generateurs/gen-reseau
+            chemin (gen/elements (chemins-de-maps reseau))]
+    [reseau chemin]))
+
+(defspec cle-inconnue-refusee-partout-test
+         100
+         (prop/for-all [[reseau chemin] gen-reseau-et-map]
+                       (= [[:donnee-mal-formee (conj chemin :nd/intruse)]]
+                          (map (juxt :nd/erreur :nd/chemin)
+                               (refus (modifier reseau chemin #(assoc % :nd/intruse 1)))))))
+
+(defspec cle-absente-refusee-partout-test
+         100
+         (prop/for-all [[reseau chemin cle]
+                        (gen/let [[reseau chemin] gen-reseau-et-map
+                                  cle (gen/elements (keys (get-in reseau chemin)))]
+                          [reseau chemin cle])]
+                       (= [[:donnee-mal-formee (conj chemin cle)]]
+                          (map (juxt :nd/erreur :nd/chemin)
+                               (refus (modifier reseau chemin #(dissoc % cle)))))))
+
+(def ^:private citations
+  [[:nd/references :nd/famille]
+   [:nd/arcs :nd/origine]
+   [:nd/arcs :nd/destination]
+   [:nd/approvisionnements :nd/noeud-servi]
+   [:nd/approvisionnements :nd/principal]
+   [:nd/stocks :nd/centre]
+   [:nd/stocks :nd/reference]
+   [:nd/politiques :nd/centre]
+   [:nd/politiques :nd/reference]
+   [:nd/demande :nd/client]
+   [:nd/demande :nd/reference]])
+
+(defspec chaque-element-inconnu-cite-test
+         100
+         (prop/for-all [[reseau chemin]
+                        (gen/let [reseau generateurs/gen-reseau
+                                  [collection cle]
+                                  (gen/elements (filter #(seq (get reseau (first %))) citations))
+                                  indice (gen/choose 0 (dec (count (get reseau collection))))]
+                          [reseau [collection indice cle]])]
+                       (= [[chemin :inconnu/x]]
+                          (->> (refus (assoc-in reseau chemin :inconnu/x))
+                               (filter #(= :element-inconnu (:nd/erreur %)))
+                               (map (juxt :nd/chemin :nd/element))))))
+
+(defspec chaque-doublon-cite-test
+         100
+         (prop/for-all [[reseau collection element]
+                        (gen/let [reseau generateurs/gen-reseau
+                                  collection (gen/elements (filter #(seq (get reseau %))
+                                                                   [:nd/references
+                                                                    :nd/arcs
+                                                                    :nd/approvisionnements
+                                                                    :nd/stocks
+                                                                    :nd/politiques
+                                                                    :nd/demande]))
+                                  element (gen/elements (get reseau collection))]
+                          [reseau collection element])]
+                       (= [[:doublon collection]]
+                          (distinct (map (juxt :nd/erreur :nd/collection)
+                                         (refus (update reseau collection conj element)))))))

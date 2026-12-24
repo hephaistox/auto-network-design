@@ -83,7 +83,7 @@
              [reseau politique])
            stocks
            gen-stocks]
-          (let [{:nd/keys [centre reference quantite-commande]} politique
+          (let [{:nd/keys [centre reference seuil quantite-commande]} politique
                 {:nd/keys [principal secours]} (first (filter #(= centre (:nd/noeud-servi %))
                                                               (:nd/approvisionnements reseau)))
                 source (first (filter #(pos? (get stocks [% reference]))
@@ -93,7 +93,7 @@
                                                      #::sim{:type :reappro
                                                             :nd/centre centre
                                                             :nd/reference reference})]
-            (if (nil? source)
+            (if (or (nil? source) (< seuil (get stocks [centre reference])))
               (and (empty? planifies) (= stocks (:nd/stocks state)))
               (let [envoye (min quantite-commande (get stocks [source reference]))]
                 (and (= [[:expedition source centre envoye]]

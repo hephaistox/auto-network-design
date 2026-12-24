@@ -69,7 +69,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // DerivationDeGraines : graine(i) = mix(maître, i), seeds-by-address (REQ-GRA)
     provides DerivationDeGraines
   }
-  // source: deps.edn (com.github.hephaistox/auto-core)
+  // source: TRANSITIF via auto-sim (REQ-NFR-004) ; requis par auto-network-design.schema et .registres
   externalSystem AutoCore :: "auto-core : validation Malli (auto-core.schema) et structures de données" {
     provides ValidationDesDonnees
     provides StructuresDeDonnees
@@ -195,8 +195,8 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     container NoyauPortable :: "src/ : LA VERTICALE elle-même (évaluation de réseaux de distribution), portable JVM/JS ; utilisable DIRECTEMENT en back-end / batch sans UI (reader conditionals pour les différences de plateforme) [à construire]"
       technology "Clojure/ClojureScript (.cljc)" {
 
-      // source: domaine Reseau ; REQ-NET-* [à construire]
-      component Reseau :: "Graphe multi-échelon : centres, arcs (loi de délai + coût), clients (feuilles), références/familles, approvisionnement principal + secours ; construction + validation [à construire]" {
+      // source: domaine Reseau ; REQ-NET-* [auto-network-design.reseau, .schema, .registres]
+      component Reseau :: "Graphe multi-échelon : centres, arcs (loi de délai + coût), clients (feuilles), références/familles, approvisionnement principal + secours ; construction + validation" {
         provides ConstruireLeReseau
         requires ValidationDesDonnees
       }

@@ -16,7 +16,7 @@ requirements "Réseau : topologie et produits" scoped-to Reseau {
   prd-source "auto_network_design.prd"
 
   REQ-NET-001 "Modèle Network Design construit depuis une data map à schéma Malli PRÉCIS" : event-driven
-    source "AC-001-01 ; à construire"
+    source "AC-001-01"
     :: "Network Design est une application SPÉCIFIQUE (pas une brique générique) : contrairement au modèle
         ouvert d'auto-sim, sa data map d'entrée est décrite EXACTEMENT par un schéma Malli qui dit ce qu'on
         attend ; une fois décrite, le modèle va chercher ses éléments dedans. Les comportements enfichables
@@ -54,6 +54,15 @@ requirements "Réseau : topologie et produits" scoped-to Reseau {
      auto-network-design doit le refuser avec des erreurs explicites, avant toute simulation. Exemples (non
      exhaustifs) : un arc dont une extrémité n'est pas un centre ou un client connu ; une référence produit sans
      famille connue."
+    priority must
+
+  REQ-NET-007 "Élément déclaré deux fois : refusé" : unwanted
+    depends-on REQ-NET-001
+    source "cadrage"
+    :: "Une seule des déclarations serait lue, sans que l'utilisateur sache laquelle"
+    "Si la data map déclare deux fois un même nœud, une même référence, un même arc, l'approvisionnement d'un même
+     nœud, le stock ou la politique d'un même (centre, référence) ou la demande d'un même (client, référence), alors
+     auto-network-design doit refuser le réseau avant toute simulation, en citant l'élément en double."
     priority must
 
   REQ-NET-006 "Approvisionnement sans arc, ou client sans approvisionnement : refusé" : unwanted

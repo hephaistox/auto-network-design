@@ -1,7 +1,7 @@
 (ns auto-network-design.exemple
   "Un petit réseau de distribution D'EXEMPLE, sous forme de data map à mots-clés
-  namespacés (alias `nd`). Portable JVM/JS : une simple donnée. Son schéma Malli et les
-  registres de construction sont à construire (issue #4).")
+  namespacés (alias `nd`). Portable JVM/JS : une simple donnée, dont la forme est
+  décrite par `auto-network-design.schema`.")
 
 ;; Mise en forme gardée à la main : `bb format` mettrait une quantité par ligne.
 ;!zprint {:format :skip}
@@ -10,7 +10,8 @@
   deux clients, deux familles et trois références, avec stocks initiaux, politiques de
   réapprovisionnement (point de commande), approvisionnements (principal + secours),
   demande (une quantité par jour, 21 par ligne ; le jour 0 est un lundi) et horizon.
-  Une loi est une map lisible : `:nd/loi`, `:nd/moyenne`, `:nd/ecart-type`."
+  Une loi de délai (`:nd/loi`) et une règle de réapprovisionnement (`:nd/regle`) sont nommées dans les
+  registres (`auto-network-design.registres`)."
   #:nd{:horizon-jours 730
        :familles [:famille/poudres :famille/agregats]
        :references [#:nd{:id :ref/p1 :famille :famille/poudres}
@@ -65,19 +66,22 @@
                 #:nd{:centre :centre/lyon :reference :ref/p1 :quantite 200}
                 #:nd{:centre :centre/lyon :reference :ref/a1 :quantite 120}
                 #:nd{:centre :centre/lille :reference :ref/p1 :quantite 150}]
-       ;; Point de commande FIXE (:nd/seuil) + quantité fixe. Le stock de sécurité (modes
+       ;; Règle :point-de-commande : seuil FIXE (:nd/seuil) + quantité fixe. Le stock de sécurité (modes
        ;; quantité / couverture) n'est pas encore codé : il sera ajouté — données ET
        ;; traitement — dans une issue dédiée, pour que la data map reste alignée sur le code.
        :politiques [#:nd{:centre :centre/lyon
                          :reference :ref/p1
+                         :regle :point-de-commande
                          :seuil 120
                          :quantite-commande 200}
                     #:nd{:centre :centre/lyon
                          :reference :ref/a1
+                         :regle :point-de-commande
                          :seuil 60
                          :quantite-commande 100}
                     #:nd{:centre :centre/lille
                          :reference :ref/p1
+                         :regle :point-de-commande
                          :seuil 90
                          :quantite-commande 150}]
        :demande [#:nd{:client :client/marseille

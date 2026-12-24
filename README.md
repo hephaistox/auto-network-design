@@ -46,5 +46,6 @@ bb claude-release <v>     # publie une version, candidate d'abord
 ## Point de départ
 
 `src/auto_network_design/exemple.cljc` contient la **data map d'un petit réseau
-d'exemple** (mots-clés namespacés `nd`). Son schéma Malli et les registres de construction
-sont à construire ([issue 4](https://github.com/hephaistox/auto-network-design/issues/4)).
+d'exemple** (mots-clés namespacés `nd`). `schema.cljc` en décrit la forme exacte : une clé
+absente, inconnue ou mal typée est refusée. `registres.cljc` range les lois de délai et les
+règles de réapprovisionnement, que l'appelant enrichit et passe à `simulation/executer`.
