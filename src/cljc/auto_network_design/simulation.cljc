@@ -10,9 +10,10 @@
   Nouveautés #3 — le réapprovisionnement :
   * politique (s, Q) sur la POSITION de stock (on-hand + on-order) : quand elle passe
     sous le point de commande, on commande une quantité fixe Q ;
-  * le point de commande est DÉRIVÉ : `s = demande_pendant_le_délai + stock_de_sécurité`,
-    le stock de sécurité étant pris dans ses deux modes — `:quantite` (un plancher) ou
-    `:couverture` (un nombre de jours de demande) ;
+  * le point de commande est le SEUIL FIXE donné par la politique (`:nd/seuil`). Le stock
+    de sécurité (`:nd/stock-de-securite`, modes `:quantite` / `:couverture`) reste porté
+    par la data map mais ne pilote PAS encore le seuil : le point de commande dérivé
+    (`demande_pendant_le_délai + stock_de_sécurité`, REQ-STK-003) viendra plus tard ;
   * l'approvisionnement choisit la première source utilisable (principal, puis secours
     dans l'ordre) et puise dans SON stock (le reroutage sur blocage viendra en #6).
 
@@ -63,36 +64,13 @@
                [noeud-servi {:principal principal :secours (vec secours)}]))
         (:nd/approvisionnements reseau)))
 
-(defn- demande-journaliere-index
-  "Map [centre reference] -> demande journalière agrégée des clients servis par ce centre
-  pour cette référence (sert au calcul du point de commande)."
-  [reseau servi-par]
-  (reduce (fn [acc {:nd/keys [client reference prevision-journaliere]}]
-            (let [centre (get servi-par client)]
-              (update acc [centre reference] (fnil + 0) prevision-journaliere)))
-          {}
-          (:nd/demande reseau)))
-
-(defn- stock-de-securite-quantite
-  "Quantité de stock de sécurité, selon le mode : `:quantite` -> la valeur ; `:couverture`
-  -> la valeur (jours) multipliée par la demande journalière `dj`."
-  [{:nd/keys [mode valeur]} dj]
-  (case mode
-    :quantite valeur
-    :couverture (* valeur dj)
-    0))
-
 (defn- points-de-commande
   "Map [centre reference] -> {:seuil s :quantite-commande Q :source-principale P :secours [...]}.
-  Le point de commande est dérivé : s = demande_pendant_le_délai + stock_de_sécurité."
-  [reseau servi-par arcs appro dj-index]
+  Le seuil est le point de commande FIXE donné par la politique (`:nd/seuil`)."
+  [reseau appro]
   (into {}
-        (map (fn [{:nd/keys [centre reference quantite-commande stock-de-securite]}]
-               (let [dj (get dj-index [centre reference] 0)
-                     {:keys [principal secours]} (get appro centre)
-                     delai-appro (get-in arcs [[principal centre] :delai] 0)
-                     ss (stock-de-securite-quantite stock-de-securite dj)
-                     seuil (+ (* dj delai-appro) ss)]
+        (map (fn [{:nd/keys [centre reference seuil quantite-commande]}]
+               (let [{:keys [principal secours]} (get appro centre)]
                  [[centre reference]
                   {:seuil seuil
                    :quantite-commande quantite-commande
@@ -129,8 +107,7 @@
   (let [servi-par (client->centre reseau)
         arcs (arcs-index reseau)
         appro (appro-index reseau)
-        dj-index (demande-journaliere-index reseau servi-par)
-        pdc (points-de-commande reseau servi-par arcs appro dj-index)]
+        pdc (points-de-commande reseau appro)]
     {;; Amorce : stocks initiaux, on-order et compteurs.
      :init (fn [_event _state future-events]
              #::sim-engine{:state #:nd{:stocks (stocks-initiaux reseau)
