@@ -53,6 +53,8 @@ organization {
         poudres :: "Poudres"
         agregats :: "Agrégats"
       }
+      // Chaque centre cité (principal ou secours) doit avoir un Arc vers le nœud servi, et chaque client un
+      // approvisionnement ; sinon le réseau est refusé (REQ-NET-006).
       value Approvisionnement :: "Qui approvisionne un nœud servi (client ou centre) : un centre principal + des centres de secours ORDONNÉS. Au départ d'une commande, on prend le premier centre dont la liaison est utilisable, en puisant dans SON stock ; choix figé au départ (même règle que le routage, cf. PlanDeRoutage)" {
         fields {
           noeudServi : string required :: "Le client ou le centre approvisionné"
@@ -110,12 +112,11 @@ organization {
           loiErreur : ValeurAleatoire required :: "Loi de l'erreur (type d'auto-opti)"
         }
       }
-      value DemandeRealisee :: "La demande MATÉRIALISÉE en amont (prévision + erreur déjà tirée) pour un (client, référence, jour) ; entrée DONNÉE de l'évaluation, qui ne tire rien" {
+      value DemandeRealisee :: "La demande MATÉRIALISÉE en amont (prévision + erreur déjà tirée) pour un (client, référence) : un vecteur de quantités, une par jour ; entrée DONNÉE de l'évaluation, qui ne tire rien" {
         fields {
           client : string required
           reference : string required
-          jour : int required
-          quantite : decimal required :: "Valeur réalisée, déjà tirée en amont depuis la graine"
+          quantites : list<decimal> required ordered :: "Une quantité par jour, à partir du jour 0, déjà tirée en amont depuis la graine"
         }
       }
     }

@@ -22,3 +22,14 @@
                 (:nd/politiques exemple/reseau-exemple))))
   (testing "au moins un approvisionnement porte une route de secours"
     (is (some #(seq (:nd/secours %)) (:nd/approvisionnements exemple/reseau-exemple)))))
+
+(deftest demande-exemple-test
+  (testing "chaque demande donne une quantité par jour de l'horizon, positive ou nulle"
+    (let [{:nd/keys [horizon-jours demande]} exemple/reseau-exemple]
+      (doseq [{:nd/keys [client reference quantites]} demande]
+        (is (= horizon-jours (count quantites)) (str client "/" reference))
+        (is (every? nat-int? quantites) (str client "/" reference)))))
+  (testing "la demande varie d'un jour à l'autre et d'un produit à l'autre"
+    (let [series (map :nd/quantites (:nd/demande exemple/reseau-exemple))]
+      (is (apply distinct? series))
+      (is (every? #(< 1 (count (distinct %))) series)))))

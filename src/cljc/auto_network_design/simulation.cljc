@@ -11,7 +11,7 @@
   (qui s'arrête de lui-même quand il n'y a plus d'événement futur).
 
   Comportement (issues #2 + #3), toujours DÉTERMINISTE (un seul run, pas d'aléa ni de
-  réplications ; demande = prévision journalière, délai = moyenne de l'arc) :
+  réplications ; demande = vecteur de quantités par jour, délai = moyenne de l'arc) :
   * événements `:demande`, `:allocation`, `:reappro`, `:expedition`, `:arrivee` ;
   * réapprovisionnement (s, Q) sur la position de stock, SEUIL FIXE (`:nd/seuil`), source
     principale puis secours ;
@@ -21,6 +21,7 @@
   réutilisables viendra dans une 2e tranche. NON compilé ici (Maven bloqué) : CI/LA valident."
   (:require
    [auto-network-design.exemple    :as exemple]
+   [auto-network-design.reseau     :as reseau]
    [auto-sim                       :as-alias sim]
    [auto-sim.engine.event-ordering :as ordering]
    [auto-sim.engine.event-queue    :as queue]
@@ -35,11 +36,6 @@
   [x]
   (long #?(:clj (Math/round (double x))
            :cljs (js/Math.round x))))
-
-(defn- client->centre
-  "Map client -> centre qui le sert (`:nd/servi-par`)."
-  [reseau]
-  (into {} (map (juxt :nd/id :nd/servi-par)) (:nd/clients reseau)))
 
 (defn- arcs-index
   "Map [origine destination] -> {:cout <coût transport> :delai <délai déterministe>}."
@@ -121,8 +117,7 @@
 (defn evenements
   "Construit le `::sim/event-registry` (type -> exécution) pour ce `reseau`."
   [reseau]
-  (let [servi-par (client->centre reseau)
-        arcs (arcs-index reseau)
+  (let [arcs (arcs-index reseau)
         appro (appro-index reseau)
         pdc (points-de-commande reseau appro)]
     {;; Une demande (quantité agrégée à une date) déclenche la décision d'allocation.
@@ -137,10 +132,12 @@
                                       :nd/client client
                                       :nd/reference reference
                                       :nd/quantite quantite})))
-     ;; Allocation : servir selon le stock du centre, puis contrôler le point de commande.
+     ;; Allocation : servir selon le stock du centre principal du client (ses secours
+     ;; serviront quand une liaison pourra être bloquée, #6), puis contrôler le point de
+     ;; commande.
      :allocation (fn [event-return {:nd/keys [client reference quantite]} bucket]
                    (let [state (::sim/state event-return)
-                         centre (get servi-par client)
+                         centre (get-in appro [client :principal])
                          dispo (get-in state [:nd/stocks [centre reference]] 0)
                          servie (min quantite dispo)
                          state' (-> state
@@ -201,7 +198,7 @@
      ;; Départ d'expédition : coût de transport + délai déterministe, puis arrivée.
      :expedition (fn [event-return {:nd/keys [origine destination vers-centre reference quantite]}
                       bucket]
-                   (let [{:keys [cout delai]} (get arcs [origine destination] {:cout 0 :delai 0})]
+                   (let [{:keys [cout delai]} (get arcs [origine destination])]
                      (-> event-return
                          (update ::sim/state
                                  (fn [state]
@@ -255,23 +252,25 @@
          :event-registry (evenements reseau)})
 
 (defn- evenements-demande
-  "Les événements `:demande` déterministes : la prévision journalière pour chaque
-  (client, référence) de `:nd/demande`, chaque jour de l'horizon `nb-jours`."
+  "Les événements `:demande` : un par quantité de `:nd/quantites`, pour chaque
+  (client, référence) de `:nd/demande`, sur les `nb-jours` premiers jours (ou moins, si le
+  vecteur est plus court)."
   [reseau nb-jours]
-  (vec (for [{:nd/keys [client reference prevision-journaliere]} (:nd/demande reseau)
-             jour (range nb-jours)]
+  (vec (for [{:nd/keys [client reference quantites]} (:nd/demande reseau)
+             [jour quantite] (map-indexed vector (take nb-jours quantites))]
          #::sim{:type :demande
                 :bucket jour
                 :nd/client client
                 :nd/reference reference
-                :nd/quantite prevision-journaliere})))
+                :nd/quantite quantite})))
 
 (defn executer
   "Exécute une simulation déterministe (un run) de `reseau` sur `nb-jours`, et renvoie
-  un résultat : taux de service, coût de transport, nombre de réapprovisionnements, journal."
+  un résultat : taux de service, coût de transport, nombre de réapprovisionnements, journal.
+  Un réseau incohérent est refusé avant de simuler (voir `reseau/valider`)."
   ([reseau] (executer reseau 30))
   ([reseau nb-jours]
-   (let [snapshot (-> (modele reseau)
+   (let [snapshot (-> (modele (reseau/valider reseau))
                       (scheduler/initial-snapshot 0
                                                   (etat-initial reseau)
                                                   (evenements-demande reseau nb-jours))

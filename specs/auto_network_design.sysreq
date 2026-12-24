@@ -56,6 +56,16 @@ requirements "Réseau : topologie et produits" scoped-to Reseau {
      famille connue."
     priority must
 
+  REQ-NET-006 "Approvisionnement sans arc, ou client sans approvisionnement : refusé" : unwanted
+    depends-on REQ-NET-002, REQ-NET-004, REQ-STK-005
+    source "cadrage"
+    :: "L'arc dit par où la marchandise peut passer (délai, coût) ; l'approvisionnement dit quel centre sert.
+        Sans arc, une expédition n'aurait ni délai ni coût."
+    "Si un centre d'approvisionnement, principal ou de secours, n'a pas d'arc vers le nœud qu'il sert, ou si un
+     client n'a pas d'approvisionnement, alors auto-network-design doit refuser le réseau avant toute simulation,
+     en citant chaque liaison manquante et chaque client concerné."
+    priority must
+
   REQ-NET-004 "Réseau multi-échelon (graphe) ; client = feuille servie par un centre" : ubiquitous
     depends-on REQ-NET-001
     source "AC-001-01 ; cadrage"
@@ -110,7 +120,8 @@ requirements "Stocks et réapprovisionnement" scoped-to Stocks {
     "Chaque nœud servi (client ou centre) doit avoir un centre d'approvisionnement principal et une liste
      ORDONNÉE de centres de secours. Au départ d'une commande, auto-network-design doit l'émettre depuis le
      premier centre dont la liaison est utilisable (principal puis secours, dans l'ordre), en puisant dans le
-     stock de ce centre ; le choix est figé au départ (même règle que le routage, REQ-TRA-002)."
+     stock de ce centre ; le choix est figé au départ (même règle que le routage, REQ-TRA-002).
+     L'approvisionnement est la SEULE donnée qui dit qui sert un nœud : un client ne porte pas son centre."
     priority must
 }
 
@@ -133,7 +144,8 @@ requirements "Demande" scoped-to Demande {
     source "cadrage"
     :: "Même esprit que le scénario déjà construit : l'évaluation rejoue des entrées données, elle ne tire pas"
     "L'erreur de demande doit être tirée en amont de l'évaluation, à partir de la graine de la réplication, pour
-     produire une demande RÉALISÉE (prévision + erreur) par (client, référence, jour). L'évaluation reçoit cette
+     produire une demande RÉALISÉE (prévision + erreur) : pour chaque (client, référence), un VECTEUR de
+     quantités, une par période (le jour), la première étant celle du jour 0. L'évaluation reçoit cette
      demande réalisée comme une entrée donnée et ne tire elle-même aucun aléa de demande."
     priority must
 

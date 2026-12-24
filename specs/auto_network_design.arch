@@ -132,8 +132,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
       struct DemandeRealisee :: "Demande MATÉRIALISÉE en amont (prévision + erreur déjà tirée) ; entrée donnée de l'évaluation" {
         client : Nom required
         reference : Nom required
-        jour : Jour required
-        quantite : Quantite required
+        quantites : list<Quantite> required   // une par jour, à partir du jour 0
       }
       struct AleaDeScenario :: "Un arc ralenti ou bloqué sur une fenêtre de temps [domaine Scenario]" {
         arc : Nom required
@@ -166,7 +165,7 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // source: domaine Reseau/Stocks ; REQ-NET-001/003/004, REQ-STK-*
     interface ConstruireLeReseau :: "Construire le modèle depuis la data map (mots-clés NAMESPACÉS, lecture de CLÉS codées en dur, fabriques par REGISTRES comme auto-sim) et le valider contre le schéma Malli (graphe multi-échelon, produits, stocks, politiques, approvisionnements)" {
       construireReseau(donnees: ValeurEdn, registre: Registre) : Modele
-      validerReseau(modele: Modele) : ValeurEdn           // refuse une référence vers un élément inconnu (REQ-NET-003)
+      validerReseau(modele: Modele) : ValeurEdn           // refuse une référence vers un élément inconnu (REQ-NET-003), un approvisionnement sans arc (REQ-NET-006)
     }
     // source: domaine Demande ; REQ-DEM-002 (aléa tiré EN AMONT)
     interface MaterialiserLesEntrees :: "Matérialiser en amont, depuis la graine d'une réplication, les entrées aléatoires (demande réalisée) que l'évaluation consommera" {

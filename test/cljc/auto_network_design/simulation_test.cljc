@@ -1,5 +1,6 @@
 (ns auto-network-design.simulation-test
   (:require
+   [auto-network-design.exemple    :as exemple]
    [auto-network-design.simulation :as simulation]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing]])))
@@ -31,3 +32,19 @@
       (is (pos? (:nd/nb-reapprovisionnements long)))
       ;; au bout de 5 jours le stock initial suffit encore : service quasi complet
       (is (>= (:nd/taux-de-service court) (:nd/taux-de-service long))))))
+
+(deftest demande-par-periode-test
+  (testing "la simulation lit le vecteur de quantités, une par jour"
+    (let [r (simulation/executer (assoc exemple/reseau-exemple
+                                        :nd/demande
+                                        [#:nd{:client :client/marseille
+                                              :reference :ref/p1
+                                              :quantites [5 0 12]}])
+                                 3)]
+      (is (= 17 (:nd/demande-total r)))
+      (is (= [[0 "demande :client/marseille/:ref/p1 x5"]
+              [1 "demande :client/marseille/:ref/p1 x0"]
+              [2 "demande :client/marseille/:ref/p1 x12"]]
+             (->> (:nd/journal r)
+                  (map (juxt :nd/jour :nd/message))
+                  (filter #(re-find #"^demande" (second %)))))))))
