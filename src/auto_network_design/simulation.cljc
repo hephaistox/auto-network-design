@@ -1,41 +1,31 @@
 #_{:heph-ignore {:forbidden-words ["println"]}}
 (ns auto-network-design.simulation
   "Simulation de bout en bout d'un réseau, posée sur le moteur à événements discrets
-  d'auto-sim RÉÉCRIT (`auto-sim.engine.*` : `scheduler`, `event-queue`, `event-ordering`).
+  d'auto-sim (`auto-sim.engine.*` : `scheduler`, `event-queue`, `event-ordering`).
 
-  Portage #17 : auto-sim a été réécrit de zéro, l'ancien `auto-sim.simulation-engine` a
-  disparu. Nouvelle interface : un événement est daté par `::sim/bucket` ; une exécution
-  est `(f event-return event bucket)` où `event-return` porte `::sim/state` et
-  `::sim/future-events` ; on planifie un événement avec `event-queue/plan` ; le modèle est
-  `#::sim{:sorter … :event-registry …}` ; on part d'`initial-snapshot` puis `continue`
-  (qui s'arrête de lui-même quand il n'y a plus d'événement futur).
+  Un événement est daté par `::sim/bucket`, le jour ; son exécution est
+  `(f event-return event bucket)`, où `event-return` porte `::sim/state` et
+  `::sim/future-events` ; `event-queue/plan` en planifie un autre. Le déroulé s'arrête de
+  lui-même quand il n'y a plus d'événement futur.
 
-  Comportement (issues #2 + #3), toujours DÉTERMINISTE (un seul run, pas d'aléa ni de
-  réplications ; demande = vecteur de quantités par jour, délai = moyenne de l'arc) :
+  Le déroulé est DÉTERMINISTE : une seule réplication, sans aléa (demande = vecteur de
+  quantités par jour, délai = moyenne de l'arc) :
   * événements `:demande`, `:allocation`, `:reappro`, `:expedition`, `:arrivee` ;
   * réapprovisionnement (s, Q) sur la position de stock, SEUIL FIXE (`:nd/seuil`), source
     principale puis secours ;
-  * indicateurs : taux de service, coût de transport, nombre de réapprovisionnements.
-
-  Code volontairement EXPLICITE (1re tranche) : l'extraction d'événements génériques
-  réutilisables viendra dans une 2e tranche. NON compilé ici (Maven bloqué) : CI/LA valident."
+  * indicateurs : taux de service, coût de transport, nombre de réapprovisionnements."
   (:require
    [auto-network-design.exemple    :as exemple]
    [auto-network-design.reseau     :as reseau]
    [auto-sim                       :as-alias sim]
    [auto-sim.engine.event-ordering :as ordering]
    [auto-sim.engine.event-queue    :as queue]
-   [auto-sim.engine.scheduler      :as scheduler]))
+   [auto-sim.engine.scheduler      :as scheduler]
+   [clojure.math                   :as math]))
 
 ;; --------------------------------------------------------------------------
 ;; Index du réseau (lecture dans des clés namespacées `nd`)
 ;; --------------------------------------------------------------------------
-
-(defn- arrondi
-  "Arrondi portable JVM/JS vers l'entier le plus proche."
-  [x]
-  (long #?(:clj (Math/round (double x))
-           :cljs (js/Math.round x))))
 
 (defn- arcs-index
   "Map [origine destination] -> {:cout <coût transport> :delai <délai déterministe>}."
@@ -43,7 +33,7 @@
   (into {}
         (map (fn [{:nd/keys [origine destination cout-transport delai]}] [[origine destination]
                                                                           {:cout cout-transport
-                                                                           :delai (arrondi
+                                                                           :delai (math/round
                                                                                    (:nd/moyenne
                                                                                     delai))}]))
         (:nd/arcs reseau)))
@@ -141,7 +131,7 @@
                            :nd/reference reference
                            :nd/quantite quantite})))
      ;; Allocation : servir selon le stock du centre principal du client (ses secours
-     ;; serviront quand une liaison pourra être bloquée, #6), puis contrôler le point de
+     ;; servent quand une liaison est bloquée : à construire, #6), puis contrôler le point de
      ;; commande.
      :allocation (fn [event-return {:nd/keys [client reference quantite]}
                       bucket]
@@ -283,25 +273,35 @@
                 :nd/reference reference
                 :nd/quantite quantite})))
 
+(defn resultat
+  "Les indicateurs d'un déroulé terminé, `snapshot` : taux de service, demande totale et
+  servie, coût de transport, nombre de réapprovisionnements, journal.
+  Un déroulé que le moteur a refusé (`nil`) ou arrêté avant d'épuiser ses événements lève une
+  `ex-info` portant `::sim/stopping-criteria` : ses indicateurs seraient faux."
+  [snapshot]
+  (let [causes (::sim/stopping-criteria snapshot)]
+    (when-not (= [::sim/no-future-events] (map ::sim/id causes))
+      (throw (ex-info (str "Déroulé interrompu : " (pr-str (map ::sim/id causes)))
+                      #::sim{:stopping-criteria causes})))
+    (let [{:nd/keys [demande-total servie-total cout-transport nb-reapprovisionnements journal]}
+          (::sim/state snapshot)]
+      #:nd{:taux-de-service (if (pos? demande-total) (/ (double servie-total) demande-total) 1.0)
+           :demande-total demande-total
+           :servie-total servie-total
+           :cout-transport cout-transport
+           :nb-reapprovisionnements nb-reapprovisionnements
+           :journal journal})))
+
 (defn executer
-  "Exécute une simulation déterministe (un run) de `reseau` sur `nb-jours`, et renvoie
-  un résultat : taux de service, coût de transport, nombre de réapprovisionnements, journal.
+  "Exécute une simulation déterministe (une réplication) de `reseau` sur les `nb-jours`
+  premiers jours de demande, 30 par défaut, et rend son `resultat`.
   Un réseau incohérent est refusé avant de simuler (voir `reseau/valider`)."
   ([reseau] (executer reseau 30))
   ([reseau nb-jours]
-   (let [snapshot (-> (modele (reseau/valider reseau))
-                      (scheduler/initial-snapshot 0
-                                                  (etat-initial reseau)
-                                                  (evenements-demande reseau nb-jours))
-                      (scheduler/continue))
-         {:nd/keys [demande-total servie-total cout-transport nb-reapprovisionnements journal]}
-         (::sim/state snapshot)]
-     #:nd{:taux-de-service (if (pos? demande-total) (/ (double servie-total) demande-total) 1.0)
-          :demande-total demande-total
-          :servie-total servie-total
-          :cout-transport cout-transport
-          :nb-reapprovisionnements nb-reapprovisionnements
-          :journal journal})))
+   (-> (modele (reseau/valider reseau))
+       (scheduler/initial-snapshot 0 (etat-initial reseau) (evenements-demande reseau nb-jours))
+       scheduler/continue
+       resultat)))
 
 (defn executer-exemple
   "Raccourci : exécute le réseau d'exemple sur `nb-jours` (30 par défaut)."

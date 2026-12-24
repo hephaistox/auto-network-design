@@ -5,7 +5,7 @@
   dit quels centres servent un nœud (principal, puis secours dans l'ordre). Chaque source
   d'un approvisionnement doit donc avoir un arc vers le nœud servi.
 
-  Le schéma Malli complet viendra avec l'issue #4.")
+  Le schéma Malli complet est à construire (issue #4).")
 
 (defn- sources-sans-arc
   "Une erreur par source (principal ou secours) sans arc vers le nœud qu'elle sert."

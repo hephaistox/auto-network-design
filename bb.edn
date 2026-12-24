@@ -95,10 +95,13 @@
                     exit)}
   gha {:doc "Every check, exactly what « Commit validation » runs: a new one is added here"
        :requires [[auto-build.tasks.gha :as gha] [auto-build.echo :refer [level1-header]]]
-       :task (exit (gha/gha
-                    level1-header
-                    "."
-                    ["bb lint" "bb clj-test all -v" "bb cljs-node-test all -v" "bb deps-used"]))}
+       :task (exit (gha/gha level1-header
+                            "."
+                            ["bb lint"
+                             "bb clj-test all -v"
+                             "bb prop-test"
+                             "bb cljs-node-test all -v"
+                             "bb deps-used"]))}
   heph-info {:doc "Hephaistox project info"
              :requires [[auto-build.tasks.heph-info :as heph-info]
                         [auto-build.echo :refer [level1-header]]]
@@ -108,6 +111,8 @@
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
         :task (-> (task-lint/lint level1-header ["src" "test"] "." (current-task))
                   exit)}
+  prop-test {:doc "Property tests (test/prop) with clj, a part of gha and not of bp"
+             :task (shell "clojure -M:clj-test-runner:test-prop")}
   repl {:doc "Clojure repl"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]

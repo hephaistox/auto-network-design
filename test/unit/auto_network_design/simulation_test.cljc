@@ -2,6 +2,7 @@
   (:require
    [auto-network-design.exemple    :as exemple]
    [auto-network-design.simulation :as simulation]
+   [auto-sim                       :as-alias sim]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing]])))
 
@@ -48,3 +49,23 @@
              (->> (:nd/journal r)
                   (map (juxt :nd/jour :nd/message))
                   (filter #(re-find #"^demande" (second %)))))))))
+
+(deftest deroule-interrompu-test
+  (testing "un déroulé refusé ou arrêté par le moteur n'a pas d'indicateurs : il est refusé"
+    (doseq [[snapshot causes] [[nil nil]
+                               [#::sim{:state {}
+                                       :stopping-criteria [#::sim{:id
+                                                                  ::sim/failed-event-execution}]}
+                                [::sim/failed-event-execution]]]]
+      (is (= [:refus causes]
+             (try (simulation/resultat snapshot)
+                  (catch #?(:clj clojure.lang.ExceptionInfo
+                            :cljs ExceptionInfo)
+                    e
+                    [:refus (seq (map ::sim/id (::sim/stopping-criteria (ex-data e))))])))))))
+
+(deftest memes-valeurs-sur-chaque-plateforme-test
+  (testing "le réseau d'exemple donne les mêmes indicateurs sur la JVM et en JavaScript"
+    (is (= [2518 1949 5600 12]
+           ((juxt :nd/demande-total :nd/servie-total :nd/cout-transport :nd/nb-reapprovisionnements)
+            (simulation/executer-exemple 60))))))

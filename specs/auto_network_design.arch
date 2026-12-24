@@ -1,4 +1,4 @@
-// Architecture d'auto-network-design — première version, écrite À NEUF (pas de code).
+// Architecture d'auto-network-design.
 // auto-network-design n'est pas un service : c'est une bibliothèque cljc chargée par un projet consommateur
 // (deps.edn), dans son processus — JVM pour les traitements et les tests, JavaScript au navigateur / Node.js.
 // Elle ÉVALUE la robustesse d'UN scénario donné ; elle délègue le déroulé de simulation ET l'aléa / les lois /
@@ -52,17 +52,22 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
 
   // source: deps.edn (com.github.hephaistox/auto-sim) — SEULE dépendance directe en v1
   externalSystem AutoSim :: "auto-sim : moteur de simulation, enchaînement des réplications, et façade auto-sim.alea (aléa, lois, graines, valeur aléatoire — relaie auto-opti), atteints par des ports" {
-    provides MoteurDeSimulation :: "déroulé jour-par-jour d'une résolution"
-    provides Replications        :: "séquence de graines + exécution des N réplications (REQ-EXE-002)"
-    provides AleaEtLois          :: "façade auto-sim.alea : aléa reproductible, lois, graines, valeur aléatoire (relaie auto-opti)"
+    // MoteurDeSimulation : déroulé jour-par-jour d'une résolution
+    provides MoteurDeSimulation
+    // Replications : séquence de graines + exécution des N réplications (REQ-EXE-002)
+    provides Replications
+    // AleaEtLois : façade auto-sim.alea : aléa reproductible, lois, graines, valeur aléatoire (relaie auto-opti)
+    provides AleaEtLois
   }
   // source: TRANSITIF via auto-sim en v1 (hors deps.edn de network-design) ; lien DIRECT ajouté quand
   // l'optimisation l'exigera. Figuré ici pour dire d'où viennent l'aléa et les lois, derrière la façade auto-sim.alea.
   externalSystem AutoOpti :: "auto-opti : aléa, lois, valeur aléatoire, dérivation de graines — atteint EN TRANSITIF via la façade auto-sim.alea en v1" {
     provides GenerationAleatoire
     provides LoisDeProbabilite
-    provides ValeurAleatoire     :: "valeur constante ou aléatoire (auto-opti#91) : loiDelai, loiErreur"
-    provides DerivationDeGraines :: "graine(i) = mix(maître, i), seeds-by-address (REQ-GRA)"
+    // ValeurAleatoire : valeur constante ou aléatoire (auto-opti#91) : loiDelai, loiErreur
+    provides ValeurAleatoire
+    // DerivationDeGraines : graine(i) = mix(maître, i), seeds-by-address (REQ-GRA)
+    provides DerivationDeGraines
   }
   // source: deps.edn (com.github.hephaistox/auto-core)
   externalSystem AutoCore :: "auto-core : validation Malli (auto-core.schema) et structures de données" {
@@ -84,137 +89,130 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
   // Niveau 2/3 — le système, ses conteneurs, ses composants
   // ===========================================================================
   system AutoNetworkDesign :: "Bibliothèque cljc d'évaluation de réseaux de distribution : réseau (graphe), stocks, demande, transport/reroutage, scénario, évaluation en distribution" {
-    requirements-source "auto_network_design.sysreq"
-
     // -------------------------------------------------------------------------
     // Types de données (vocabulaire porté par les maps et les enregistrements)
     // -------------------------------------------------------------------------
-    datatypes {
-      typedef ValeurEdn = string        // toute valeur Clojure, transmise telle quelle
-      typedef Nom = string              // mot-clé (Specy n'a pas de type mot-clé)
-      typedef Jour = long               // pas de temps = la journée (REQ-NFR-005)
-      typedef Quantite = decimal
-      typedef Registre = ValeurEdn      // map : Nom → fabrique
-      typedef Modele = ValeurEdn        // réseau construit + validé
-      typedef ValeurAleatoire = ValeurEdn   // constante ou loi (type d'auto-opti)
-      typedef Distribution = ValeurEdn  // distribution d'un indicateur sur les réplications (type à préciser, auto-opti)
+    typedef ValeurEdn = string        // toute valeur Clojure, transmise telle quelle
+    typedef Nom = string              // mot-clé (Specy n'a pas de type mot-clé)
+    typedef Jour = long               // pas de temps = la journée (REQ-NFR-005)
+    typedef Quantite = decimal
+    typedef Registre = ValeurEdn      // map : Nom → fabrique
+    typedef Modele = ValeurEdn        // réseau construit + validé
+    typedef ValeurAleatoire = ValeurEdn   // constante ou loi (type d'auto-opti)
+    typedef Distribution = ValeurEdn  // distribution d'un indicateur sur les réplications (type à préciser, auto-opti)
 
-      enum Famille { poudres agregats }                                   // PROVISOIRE
-      enum EffetDAlea { ralentissement blocage }
-      enum ModeStockDeSecurite { quantite couverture }
-      enum AxeDeVentilation { centre arc reference periode }              // PROVISOIRE
-      enum Indicateur { tauxDeService coutDeStock coutDeTransport ruptures retardsGeneres tempsDeRetablissement recoursRoutesDeSecours }
+    enum Famille { poudres = 1 agregats = 2 }                                   // PROVISOIRE
+    enum EffetDAlea { ralentissement = 1 blocage = 2 }
+    enum ModeStockDeSecurite { quantite = 1 couverture = 2 }
+    enum AxeDeVentilation { centre = 1 arc = 2 reference = 3 periode = 4 }              // PROVISOIRE
+    enum Indicateur { tauxDeService = 1 coutDeStock = 2 coutDeTransport = 3 ruptures = 4 retardsGeneres = 5 tempsDeRetablissement = 6 recoursRoutesDeSecours = 7 }
 
-      struct Arc :: "Liaison orientée centre→centre ou centre→client [domaine Reseau]" {
-        origine : Nom required
-        destination : Nom required
-        loiDelai : ValeurAleatoire required
-        coutTransport : Quantite required
-      }
-      struct Approvisionnement :: "Qui sert un nœud : centre principal + centres de secours ORDONNÉS ; premier utilisable au départ [domaine Reseau]" {
-        noeudServi : Nom required
-        principal : Nom required
-        secours : ValeurEdn            // liste ordonnée de centres
-      }
-      struct StockDeSecurite :: "Plancher de quantité (mode quantité) ou jours de demande (mode couverture)" {
-        mode : ModeStockDeSecurite required
-        valeur : Quantite required
-      }
-      struct PolitiqueDeReappro :: "Point de commande : sous le seuil, commander une quantité fixe (source : Approvisionnement)" {
-        seuil : Quantite required
-        quantiteCommande : Quantite required
-        stockDeSecurite : StockDeSecurite required
-      }
-      struct ModeleDeDemande :: "Modèle : prévision + loi d'erreur ; sert à matérialiser la demande réalisée en amont" {
-        prevision : ValeurEdn required
-        loiErreur : ValeurAleatoire required
-      }
-      struct DemandeRealisee :: "Demande MATÉRIALISÉE en amont (prévision + erreur déjà tirée) ; entrée donnée de l'évaluation" {
-        client : Nom required
-        reference : Nom required
-        quantites : list<Quantite> required   // une par jour, à partir du jour 0
-      }
-      struct AleaDeScenario :: "Un arc ralenti ou bloqué sur une fenêtre de temps [domaine Scenario]" {
-        arc : Nom required
-        debut : Jour required
-        fin : Jour required
-        effet : EffetDAlea required
-        facteur : decimal             // si effet = ralentissement
-      }
-      struct Scenario :: "Scénario DÉJÀ CONSTRUIT : la liste des aléas subis par le réseau, rejoué tel quel" {
-        aleas : ValeurEdn             // liste ordonnée d'AleaDeScenario
-      }
-      struct ResultatIndicateur :: "Un indicateur : distribution agrégée + ventilations optionnelles par axe" {
-        indicateur : Indicateur required
-        agrege : Distribution required
-        ventilations : ValeurEdn      // AxeDeVentilation → (clé → Distribution)
-      }
-      struct Evaluation :: "Robustesse d'UN scénario résolu sur N réplications [domaine Evaluation]" {
-        scenario : Scenario required
-        nbReplications : long required
-        resultats : ValeurEdn         // Indicateur → ResultatIndicateur
-        hypotheses : ValeurEdn        // hypothèses de construction exposées (FEAT-008)
-      }
+    struct Arc :: "Liaison orientée centre→centre ou centre→client [domaine Reseau]" {
+      1: required Nom origine
+      2: required Nom destination
+      3: required ValeurAleatoire loiDelai
+      4: required Quantite coutTransport
     }
-
-    typedef Fonction = ValeurEdn
+    struct Approvisionnement :: "Qui sert un nœud : centre principal + centres de secours ORDONNÉS ; premier utilisable au départ [domaine Reseau]" {
+      1: required Nom noeudServi
+      2: required Nom principal
+      3: optional ValeurEdn secours :: "liste ordonnée de centres"
+    }
+    struct StockDeSecurite :: "Plancher de quantité (mode quantité) ou jours de demande (mode couverture)" {
+      1: required ModeStockDeSecurite mode
+      2: required Quantite valeur
+    }
+    struct PolitiqueDeReappro :: "Point de commande : sous le seuil, commander une quantité fixe (source : Approvisionnement)" {
+      1: required Quantite seuil
+      2: required Quantite quantiteCommande
+      3: required StockDeSecurite stockDeSecurite
+    }
+    struct ModeleDeDemande :: "Modèle : prévision + loi d'erreur ; sert à matérialiser la demande réalisée en amont" {
+      1: required ValeurEdn prevision
+      2: required ValeurAleatoire loiErreur
+    }
+    struct DemandeRealisee :: "Demande MATÉRIALISÉE en amont (prévision + erreur déjà tirée) ; entrée donnée de l'évaluation" {
+      1: required Nom client
+      2: required Nom reference
+      3: required list<Quantite> quantites :: "une par jour, à partir du jour 0"
+    }
+    struct AleaDeScenario :: "Un arc ralenti ou bloqué sur une fenêtre de temps [domaine Scenario]" {
+      1: required Nom arc
+      2: required Jour debut
+      3: required Jour fin
+      4: required EffetDAlea effet
+      5: optional decimal facteur :: "si effet = ralentissement"
+    }
+    struct Scenario :: "Scénario DÉJÀ CONSTRUIT : la liste des aléas subis par le réseau, rejoué tel quel" {
+      1: optional ValeurEdn aleas :: "liste ordonnée d'AleaDeScenario"
+    }
+    struct ResultatIndicateur :: "Un indicateur : distribution agrégée + ventilations optionnelles par axe" {
+      1: required Indicateur indicateur
+      2: required Distribution agrege
+      3: optional ValeurEdn ventilations :: "AxeDeVentilation → (clé → Distribution)"
+    }
+    struct Evaluation :: "Robustesse d'UN scénario résolu sur N réplications [domaine Evaluation]" {
+      1: required Scenario scenario
+      2: required long nbReplications
+      3: optional ValeurEdn resultats :: "Indicateur → ResultatIndicateur"
+      4: optional ValeurEdn hypotheses :: "hypothèses de construction exposées (FEAT-008)"
+    }
 
     // -------------------------------------------------------------------------
     // Interfaces (ce que l'utilisateur appelle, et ce que le domaine attend)
     // -------------------------------------------------------------------------
     // source: domaine Reseau/Stocks ; REQ-NET-001/003/004, REQ-STK-*
     interface ConstruireLeReseau :: "Construire le modèle depuis la data map (mots-clés NAMESPACÉS, lecture de CLÉS codées en dur, fabriques par REGISTRES comme auto-sim) et le valider contre le schéma Malli (graphe multi-échelon, produits, stocks, politiques, approvisionnements)" {
-      construireReseau(donnees: ValeurEdn, registre: Registre) : Modele
-      validerReseau(modele: Modele) : ValeurEdn           // refuse une référence vers un élément inconnu (REQ-NET-003), un approvisionnement sans arc (REQ-NET-006)
+      construireReseau(1: required ValeurEdn donnees, 2: required Registre registre) returns Modele
+      validerReseau(1: required Modele modele) returns ValeurEdn :: "refuse une référence vers un élément inconnu (REQ-NET-003), un approvisionnement sans arc (REQ-NET-006)"
     }
     // source: domaine Demande ; REQ-DEM-002 (aléa tiré EN AMONT)
     interface MaterialiserLesEntrees :: "Matérialiser en amont, depuis la graine d'une réplication, les entrées aléatoires (demande réalisée) que l'évaluation consommera" {
-      materialiserDemande(modele: Modele, graine: ValeurEdn) : ValeurEdn   // liste de DemandeRealisee
+      materialiserDemande(1: required Modele modele, 2: required ValeurEdn graine) returns ValeurEdn :: "liste de DemandeRealisee"
     }
     // source: domaine Evaluation ; REQ-EVA-001/002/003/005
     interface EvaluerUnScenario :: "Évaluer la robustesse d'UN scénario donné sur N réplications ; indicateurs en distribution, ventilables" {
-      evaluer(modele: Modele, scenario: Scenario, nbReplications: long, registre: Registre) : Evaluation
-      ventiler(resultat: ResultatIndicateur, axe: AxeDeVentilation) : ValeurEdn
+      evaluer(1: required Modele modele, 2: required Scenario scenario, 3: required long nbReplications, 4: required Registre registre) returns Evaluation
+      ventiler(1: required ResultatIndicateur resultat, 2: required AxeDeVentilation axe) returns ValeurEdn
     }
     // source: FEAT-008 — hypothèses de construction explicites
     interface ExposerLesHypotheses :: "Lister les hypothèses de construction d'une évaluation et les rendre lisibles pour l'utilisateur" {
-      hypothesesDe(evaluation: Evaluation) : ValeurEdn
+      hypothesesDe(1: required Evaluation evaluation) returns ValeurEdn
     }
     // source: port vers auto-sim (moteur + réplications)
-    spi interface MoteurDeSimulation :: "Ce que l'évaluation confie à auto-sim : dérouler une résolution (jour-par-jour) et enchaîner les réplications" {
-      describes AutoSim
+    interface MoteurDeSimulation :: "Ce que l'évaluation confie à auto-sim : dérouler une résolution (jour-par-jour) et enchaîner les réplications" {
+      derouler(1: required Modele modele, 2: required long nbReplications) returns ValeurEdn :: "Une trace par réplication"
     }
     // source: port vers auto-sim (façade auto-sim.alea) ; auto-opti derrière, en transitif
-    spi interface AleaEtLois :: "Ce que la demande et le transport attendent d'auto-sim (façade auto-sim.alea) : tirer de l'aléa reproductible, des lois, et dériver des graines ; auto-opti n'arrive qu'en transitif" {
-      describes AutoSim
-      tirerLoi(loi: ValeurAleatoire, generateur: ValeurEdn) : decimal
-      grainePour(maitre: ValeurEdn, indice: long) : ValeurEdn            // REQ-GRA
+    interface AleaEtLois :: "Ce que la demande et le transport attendent d'auto-sim (façade auto-sim.alea) : tirer de l'aléa reproductible, des lois, et dériver des graines ; auto-opti n'arrive qu'en transitif" {
+      tirerLoi(1: required ValeurAleatoire loi, 2: required ValeurEdn generateur) returns decimal
+      grainePour(1: required ValeurEdn maitre, 2: required long indice) returns ValeurEdn :: "REQ-GRA"
     }
 
     // -------------------------------------------------------------------------
     // Conteneur 1 — le noyau portable (cljc)
     // -------------------------------------------------------------------------
-    container NoyauPortable :: "src/cljc : LA VERTICALE elle-même (évaluation de réseaux de distribution), portable JVM/JS ; utilisable DIRECTEMENT en back-end / batch sans UI (reader conditionals pour les différences de plateforme) [à construire]" {
-      technology "Clojure/ClojureScript (.cljc)"
+    container NoyauPortable :: "src/ : LA VERTICALE elle-même (évaluation de réseaux de distribution), portable JVM/JS ; utilisable DIRECTEMENT en back-end / batch sans UI (reader conditionals pour les différences de plateforme) [à construire]"
+      technology "Clojure/ClojureScript (.cljc)" {
 
       // source: domaine Reseau ; REQ-NET-* [à construire]
       component Reseau :: "Graphe multi-échelon : centres, arcs (loi de délai + coût), clients (feuilles), références/familles, approvisionnement principal + secours ; construction + validation [à construire]" {
         provides ConstruireLeReseau
-        consumes ValidationDesDonnees
+        requires ValidationDesDonnees
       }
       // source: domaine Stocks ; REQ-STK-* [à construire]
       component Stocks :: "Position de stock par (centre, référence), politique point de commande, stock de sécurité par quantité ou couverture [à construire]" {}
       // source: domaine Demande ; REQ-DEM-002 [à construire]
       component Demande :: "Modèle de demande (prévision + loi d'erreur), MATÉRIALISATION en amont de la demande réalisée depuis la graine, et PRIMITIVES de construction de la demande (ex. annuel → mensuel + variations) [à construire]" {
         provides MaterialiserLesEntrees
-        consumes AleaEtLois
+        requires AleaEtLois
       }
       // source: domaine Transport ; REQ-TRA-* [à construire]
       // DÉCISION (option B) : le délai de transport est tiré À LA CONSOMMATION, sur un flux PRNG dérivé de la
       // graine de la réplication (reproductible), car sa consommation dépend du déroulé — contrairement à la
       // demande, matérialisée en amont. Seule exception au principe « aucun tirage dans l'évaluation ».
       component Transport :: "Délai de transport (loi tirée à la consommation + effet des aléas de scénario), reroutage par plan principal + secours, choix figé au départ, backorder si aucune route [à construire]" {
-        consumes AleaEtLois
+        requires AleaEtLois
       }
       // source: domaine Scenario [à construire] — données déjà construites, pas de tirage
       component ScenarioResolu :: "Un scénario DÉJÀ construit (liste d'aléas) appliqué au réseau pendant une résolution ; la génération/le parcours de scénarios sont HORS v1 [à construire]" {}
@@ -224,8 +222,8 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
       // source: domaine Evaluation ; REQ-EVA-* [à construire]
       component Evaluation :: "Résout UN scénario sur N réplications via auto-sim, agrège chaque indicateur EN DISTRIBUTION, le rend agrégé et ventilable par axe [à construire]" {
         provides EvaluerUnScenario
-        consumes MoteurDeSimulation
-        consumes MaterialiserLesEntrees
+        requires MoteurDeSimulation
+        requires MaterialiserLesEntrees
       }
       // source: FEAT-008 [à construire]
       component Hypotheses :: "Recense les hypothèses de construction retenues et les expose, rattachées à l'élément du modèle concerné [à construire]" {
@@ -236,12 +234,12 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
     // -------------------------------------------------------------------------
     // Conteneur 2 — le rendu web (cljs, à construire)
     // -------------------------------------------------------------------------
-    // source: hephaistox#35 (phase 2, à construire)
-    container RenduWeb :: "src/cljs (à construire) : les UI de présentation de la verticale ; le WIDGET de démonstration (jar + bundle cljs) en est le morceau embarqué par la landing, posé sur le socle web" {
-      technology "ClojureScript (.cljs), shadow-cljs, socle web"
+    // source: hephaistox#35 (à construire)
+    container RenduWeb :: "À construire : les UI de présentation de la verticale ; le WIDGET de démonstration (jar + bundle cljs) en est le morceau embarqué par la landing, posé sur le socle web"
+      technology "ClojureScript (.cljs), shadow-cljs, socle web" {
       component WidgetDeDemonstration :: "Widget cljs embarquable : l'UI de démo PLUS le cœur cljc compilé en JS (ce qu'il faut du moteur pour l'animer, comme Monte-Carlo) ; embarque le cœur mais n'EST pas le cœur — le back-end dépend du cljc directement. Compose les 4 vues + la barre de pilotage ci-dessous [hephaistox#35, #47, à construire]" {
-        consumes EvaluerUnScenario
-        consumes ExposerLesHypotheses
+        requires EvaluerUnScenario
+        requires ExposerLesHypotheses
         provides RenduDuWidget
       }
       // SÉPARATION à tenir : [GÉNÉRIQUE] = réutilisable, à faire DANS la couche simulation (auto-sim), pas propre
@@ -249,38 +247,40 @@ architecture AutoNetworkDesignArchitecture :: "Évaluation tactique de réseaux 
       // histogrammes portent sur TOUTES les réplications.
       component BarreDePilotage :: "En haut : choisir un SCÉNARIO (par nom) puis une RÉPLICATION (par UID, avec pire/meilleur/médiane/plus proche de la moyenne épinglés en tête — aucune réplication n'est la moyenne) [GÉNÉRIQUE] ; choisir l'indicateur de la carte de chaleur, la granularité temporelle, la famille [SPÉCIFIQUE] ; boutons de lecture [GÉNÉRIQUE] [à construire]" {}
       component VueReseau :: "Canevas à éléments positionnés et sélectionnables — RÉUTILISÉ du portfolio de la simulation [GÉNÉRIQUE] ; graphe abstrait groupé par RÉGION ; par centre, buffers DDMRP (rouge/jaune/vert) agrégés par famille, détail par référence à la sélection ; flux animés ; liaisons bloquées/ralenties en couleur [SPÉCIFIQUE] [à construire]" {
-        consumes EvaluerUnScenario
+        requires EvaluerUnScenario
       }
       component VueIndicateurs :: "Histogramme par indicateur (moyenne + pire ~5 %) + courbe de convergence de la moyenne [histogramme & convergence GÉNÉRIQUE ; jeu d'indicateurs SPÉCIFIQUE] [à construire]" {
-        consumes EvaluerUnScenario
+        requires EvaluerUnScenario
       }
       component VueVentilation :: "Sélection centre/liaison → filtre les indicateurs ; carte de chaleur des centres selon un indicateur ; courbe dans le temps à la SEMAINE par défaut (~100 pts/2 ans), zoom jusqu'au jour [SPÉCIFIQUE] [à construire]" {
-        consumes EvaluerUnScenario
+        requires EvaluerUnScenario
       }
       component VueHypotheses :: "Panneau listant les hypothèses ; au survol, les éléments concernés s'éclairent sur le canevas [SPÉCIFIQUE] [à construire]" {
-        consumes ExposerLesHypotheses
+        requires ExposerLesHypotheses
       }
     }
 
     // -------------------------------------------------------------------------
     // Liens
     // -------------------------------------------------------------------------
-    connect AnalysteSupplyChain -> ConstruireLeReseau :: "décrit son réseau et ses politiques"
-    connect AnalysteSupplyChain -> EvaluerUnScenario :: "lance l'évaluation d'un scénario"
-    connect Demande -> AleaEtLois :: "tire l'erreur de demande EN AMONT, depuis la graine"
-    connect Transport -> AleaEtLois :: "tire le délai de transport à la consommation, depuis la graine (option B)"
-    connect Evaluation -> MoteurDeSimulation :: "confie la résolution et les réplications à auto-sim"
-    connect Evaluation -> MaterialiserLesEntrees :: "consomme la demande réalisée matérialisée en amont"
-    connect Evaluation -> ConstruireLeReseau :: "évalue un modèle validé"
-    connect RenduWeb -> EvaluerUnScenario :: "affiche une évaluation"
-    connect Landing -> RenduWeb :: "embarque le widget de démonstration (morceau de la verticale)"
+    connect AnalysteSupplyChain -> ConstruireLeReseau over "appel de fonction" sync :: "décrit son réseau et ses politiques"
+    connect AnalysteSupplyChain -> EvaluerUnScenario over "appel de fonction" sync :: "lance l'évaluation d'un scénario"
+    connect Demande -> AleaEtLois over "appel de fonction" sync :: "tire l'erreur de demande EN AMONT, depuis la graine"
+    connect Transport -> AleaEtLois over "appel de fonction" sync :: "tire le délai de transport à la consommation, depuis la graine (option B)"
+    connect Evaluation -> MoteurDeSimulation over "appel de fonction" sync :: "confie la résolution et les réplications à auto-sim"
+    connect Evaluation -> MaterialiserLesEntrees over "appel de fonction" sync :: "consomme la demande réalisée matérialisée en amont"
+    connect Evaluation -> ConstruireLeReseau over "appel de fonction" sync :: "évalue un modèle validé"
+    connect RenduWeb -> EvaluerUnScenario over "appel de fonction" sync :: "affiche une évaluation"
+    connect Landing -> RenduWeb over "appel de fonction" sync :: "embarque le widget de démonstration (morceau de la verticale)"
 
     // -------------------------------------------------------------------------
     // Environnements d'exécution
     // -------------------------------------------------------------------------
-    environments {
-      environment JVM :: "Clojure sur la JVM : traitements et tests (bb clj-test)"
-      environment JavaScript :: "ClojureScript au navigateur et sous Node.js (shadow-cljs ; bb cljs-node-test, cljs-browser-test)"
+    environment jvm :: "Clojure sur la JVM : traitements et tests (bb clj-test, bb prop-test)" {
+      deploy NoyauPortable
+    }
+    environment javascript :: "ClojureScript au navigateur et sous Node.js (shadow-cljs ; bb cljs-node-test, bb cljs-browser-test)" {
+      deploy NoyauPortable, RenduWeb
     }
   }
 }

@@ -1,6 +1,6 @@
-// auto-network-design — Exigences système (première version)
-// Spécif écrit À NEUF (pas de code existant) : chaque exigence cite le critère d'acceptation (AC-…) du PRD
-// qu'elle réalise, et porte la mention « à construire » tant qu'aucune issue ne la décrit encore.
+// auto-network-design — Exigences système
+// Chaque exigence cite le critère d'acceptation (AC-…) du PRD qu'elle réalise ; la mention « à construire » signale
+// celle dont tout ou partie n'a pas encore de code.
 // Le système nommé dans les énoncés est « auto-network-design » : la bibliothèque cljc d'évaluation TACTIQUE
 // de réseaux de distribution. Elle délègue le déroulé de simulation à auto-sim et l'aléa / les
 // graines à auto-opti, par des ports de fonctions (comme auto-sim avec AleaEtLois).

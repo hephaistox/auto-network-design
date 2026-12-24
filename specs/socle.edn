@@ -5,14 +5,14 @@
    {:titre "Code indépendant de la technologie"
     :statut :tenue
     :preuve
-    "src/ ne contient que du .cljc ; seule différence de plateforme, l'arrondi de simulation.cljc, par reader conditional ; aucune technologie appelée (relu le 2026-12-24 : simulation.cljc, reseau.cljc et exemple.cljc)"
+    "src/ ne contient que du .cljc, sans condition de plateforme ; aucune technologie appelée (relu le 2026-12-24 : simulation.cljc, reseau.cljc et exemple.cljc)"
     :le "2026-12-24"
     :lu "88da171b8213"}
    "REQ-BIB-002"
    {:titre "Même comportement sur chaque plateforme"
     :statut :tenue
     :preuve
-    "bb gha, dans commit_validation.yml, lance la même suite de tests sur la JVM (bb clj-test all) et sous Node.js (bb cljs-node-test all)"
+    "bb gha, dans commit_validation.yml, lance les tests de test/unit et de test/prop sur la JVM (bb clj-test all, bb prop-test) et sous Node.js (bb cljs-node-test all) ; simulation_test, memes-valeurs-sur-chaque-plateforme-test : mêmes indicateurs attendus sur les deux"
     :le "2026-12-24"
     :lu "8d7e85805ea6"}
    "REQ-BIB-003"
@@ -68,10 +68,9 @@
     :lu "e23da9fb82b6"}
    "REQ-BIB-011"
    {:titre "Version publiée immuable"
-    :statut :ecart
-    :issue 16
-    :raison
-    "Aucune règle du dépôt GitHub ne refuse de déplacer ou de supprimer une étiquette : seule « Main » existe. Aucune version n'est encore publiée"
+    :statut :tenue
+    :preuve
+    "Règle « Versions immuables » du dépôt GitHub (30417465), active, sans exception, sur toutes les étiquettes : ni déplacement ni suppression. Aucune version n'est encore publiée"
     :le "2026-12-24"
     :lu "1fc5cc4e45cd"}
    "REQ-BIB-012"
@@ -80,7 +79,7 @@
     :issue 16
     :raison
     "release.yml lance docs.yml pour chaque version, mais GitHub Pages n'est pas activé : la documentation de l'API ne serait pas en ligne"
-    :le "2026-12-23"
+    :le "2026-12-24"
     :lu "bfb98216f1b8"}
    "REQ-BIB-013"
    {:titre "Moteur de journalisation au choix du projet"
@@ -154,11 +153,10 @@
     :lu "b9fe6d0c5f66"}
    "REQ-CHD-016"
    {:titre "Droits minimaux de la chaîne"
-    :statut :ecart
-    :issue 15
-    :raison
-    "Réglage du dépôt : default_workflow_permissions = write ; chaque tâche des workflows déclare pourtant déjà ses droits"
-    :le "2026-12-23"
+    :statut :tenue
+    :preuve
+    "Jeton du dépôt en lecture seule par défaut, lu par l'API de GitHub le 2026-12-24 ; chaque job des workflows déclare ses droits"
+    :le "2026-12-24"
     :lu "07a60e6388bc"}
    "REQ-CHD-018"
    {:titre "Outil téléchargé contrôlé par son empreinte"
@@ -176,26 +174,23 @@
     :lu "b7c45b640560"}
    "REQ-COD-001"
    {:titre "Code sans historique des modifications"
-    :statut :ecart
-    :issue 16
-    :raison
-    "src/cljc/auto_network_design/simulation.cljc raconte son portage (« Portage #17 », « 1re tranche », « NON compilé ici ») ; specs/auto_network_design.domain (« ce n'est plus un arbre ») ; en-têtes des quatre modèles (« premier brouillon », « écrite À NEUF »)"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-24 de src/, de test/ et des quatre modèles de specs/ : ni journal, ni récit de modification, ni code en commentaire"
     :le "2026-12-24"
     :lu "bc96822f00fb"}
    "REQ-COD-002"
    {:titre "Bibliothèques de l'organisation d'abord"
-    :statut :ecart
-    :issue 16
-    :raison
-    "simulation.cljc écrit arrondi, arrondi portable JVM/JS sans rien de propre au métier ; le journal du déroulé (journalise, imprimer-journal) reste à comparer à auto-sim"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-24 : moteur, file d'événements et tri viennent d'auto-sim, l'arrondi de clojure.math ; auto-core et auto-sim n'offrent rien pour le journal du déroulé, texte propre au métier (recherche dans leurs sources)"
     :le "2026-12-24"
     :lu "efa04c48422f"}
    "REQ-COD-003"
    {:titre "Version locale suivie jusqu'à sa reprise"
-    :statut :ecart
-    :issue 16
+    :statut :sans-objet
     :raison
-    "arrondi, dans simulation.cljc, est une version locale : l'issue ne dit pas encore vers quelle bibliothèque la porter"
+    "Aucune fonction de src/ ne relève d'une bibliothèque de l'organisation (relu le 2026-12-24) : pas de version locale à suivre"
     :le "2026-12-24"
     :lu "ff8c512ca632"}
    "REQ-DPT-001"
@@ -242,10 +237,9 @@
     :lu "0d22ea01b9d5"}
    "REQ-DPT-007"
    {:titre "Même structure de dossiers dans chaque projet"
-    :statut :ecart
-    :issue 16
-    :raison
-    "test/cljc/ n'est pas un dossier de sorte (test/unit/ attendu) ; env/dev/resources/ ne contient qu'un .gitkeep ; deps.edn cite resources et test/resources, qui n'existent pas"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-24 des fichiers suivis par git : src/, test/unit, test/prop, specs/ ; à la racine, seulement ce que les outils y lisent"
     :le "2026-12-24"
     :lu "c2384b964e61"}
    "REQ-DPT-008"
@@ -273,7 +267,7 @@
    {:titre "Ni test ni autre environnement livré"
     :statut :tenue
     :preuve
-    "deps.edn, :paths : src/cljc et resources, seuls dossiers qu'un projet qui épingle auto-network-design charge ; test/ n'est que dans les alias"
+    "deps.edn, :paths : src, seul dossier que charge un projet qui épingle auto-network-design ; test/ n'est que dans les alias"
     :le "2026-12-24"
     :lu "a541eb864c0d"}
    "REQ-DPT-012"
@@ -351,7 +345,7 @@
     :statut :ecart
     :issue 16
     :raison
-    "GitHub Pages n'est pas activé (has_pages = false), et specy validate refuse trois des quatre modèles de specs/ (.prd, .domain et .arch) : ils ne pourraient pas être convertis"
+    "GitHub Pages n'est pas activé (has_pages = false) : les pages ne seraient pas en ligne. Les quatre modèles de specs/ se convertissent (specy convert --strict, 2026-12-24)"
     :le "2026-12-24"
     :lu "11d8efd1b9c4"}
    "REQ-LIV-006"
@@ -461,24 +455,22 @@
     :lu "f0e1bebbb795"}
    "REQ-SEC-012"
    {:titre "Aucun secret exposé"
-    :statut :ecart
-    :issue 15
-    :raison
-    "Protection des envois désactivée (secret_scanning_push_protection = disabled) : rien ne refuse un secret avant son arrivée"
-    :le "2026-12-23"
+    :statut :tenue
+    :preuve
+    "Recherche de secrets et protection des envois de GitHub, actives sur le dépôt, sans alerte (lu par l'API le 2026-12-24)"
+    :le "2026-12-24"
     :lu "8fb0e5bc3d27"}
    "REQ-SEC-014"
    {:titre "Pas de dépendance vulnérable livrée"
     :statut :tenue
     :preuve
-    "release.yml exige vulnerabilities.yml ; bb vulns ne trouve aucune faille critique ou haute livrée sur 3ac3cdc (exécution 51566638141)"
+    "release.yml exige vulnerabilities.yml ; bb vulns, le 2026-12-24, ne trouve aucune faille critique ou haute dans ce qui est livré"
     :le "2026-12-24"
     :lu "cdd3b3af54fa"}
    "REQ-STR-001"
    {:titre "Tests par propriété pour ce qui vaut pour toute entrée"
-    :statut :ecart
-    :issue 16
-    :raison
-    "Tous les tests de test/cljc sont des exemples, et test.check n'est pas déclaré ; déjà vérifiables par propriété : même résultat à entrées égales, quantité servie jamais supérieure à la demande, stock jamais négatif"
-    :le "2026-12-23"
+    :statut :tenue
+    :preuve
+    "test/prop, dans bb gha, sur la JVM et sous Node.js : cohérence du réseau (REQ-NET-006), résultat rejouable, demande et service bornés, allocation et réapprovisionnement ; relecture du 2026-12-24 : le domaine ne déclare aucun invariant, et le code n'a pas d'aller-retour. Une exigence « à construire » reçoit son test avec son code (issues 2 à 13)"
+    :le "2026-12-24"
     :lu "daa74c1d8720"}}}}

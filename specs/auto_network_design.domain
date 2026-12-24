@@ -1,7 +1,6 @@
-// Spécif auto-network-design — .domain (ébauche, niveau tactique, 2026-12-21)
-// Issu d'un cadrage oral. À compléter (modules/values/entities) lors de la relecture détaillée.
+// Spécification d'auto-network-design — modèle de domaine, niveau tactique.
 
-organization {
+organization Hephaistox {
 
   subdomain Reseau core :: "Topologie MULTI-ÉCHELON, un GRAPHE : arbre des flux principaux (arcs amont→aval entre centres, et centres→clients) + liaisons de secours qui peuvent le court-circuiter ; et les produits (familles / références) qui y circulent"
   subdomain Stocks core :: "Stock et stock de sécurité par centre et référence ; réapprovisionnement par point de commande (seuil = demande pendant le délai + stock de sécurité)"
@@ -33,7 +32,7 @@ organization {
       }
       // Réseau MULTI-ÉCHELON = un GRAPHE : les flux PRINCIPAUX forment un arbre amont→aval, auquel s'ajoutent des
       // liaisons de SECOURS qui peuvent le court-circuiter — un nœud peut donc être approvisionné par plusieurs
-      // centres (ce n'est plus un arbre). Un CLIENT est toujours une feuille (demande finale) ; seul un CENTRE
+      // centres : le réseau n'est pas un arbre. Un CLIENT est toujours une feuille (demande finale) ; seul un CENTRE
       // peut être un nœud intermédiaire (reçoit et ré-expédie).
       value Arc :: "Une liaison orientée centre→centre ou centre→client ; porte un délai (loi) et un coût de transport" {
         fields {
@@ -41,6 +40,12 @@ organization {
           destination : string required
           loiDelai : ValeurAleatoire required :: "Délai de transport, tiré d'une loi (type d'auto-opti)"
           coutTransport : decimal required
+        }
+      }
+      value ValeurAleatoire :: "Une valeur constante ou tirée d'une loi de probabilité (type d'auto-opti, atteint par auto-sim)" {
+        fields {
+          loi : string required :: "Nom de la loi, normale par exemple"
+          parametres : map<string, decimal> required :: "Paramètres de la loi : moyenne, écart-type…"
         }
       }
       value Reference :: "Une référence produit, rattachée à une famille" {
@@ -175,20 +180,25 @@ organization {
     // Évaluation (dépend d'auto-sim / auto-opti)
     // #######################################################################
     module EvaluationModule :: "ÉVALUER = mesurer la robustesse d'UN scénario résolu sur N réplications (indicateurs en distribution) ; le PARCOURS de plusieurs scénarios est un autre mécanisme, hors v1 [à construire]" {
-      depends on { MoteurDeSimulation, Replications }
+      depends on { ReseauModule ScenarioModule DemandeModule }
 
       value Evaluation :: "La robustesse d'UN scénario : chaque indicateur EN DISTRIBUTION sur les N réplications du scénario résolu" {
         fields {
           scenario : Scenario required
           nbReplications : int required
-          resultats : map required :: "Indicateur -> ResultatIndicateur"
+          resultats : map<Indicateur, ResultatIndicateur> required :: "Indicateur -> ResultatIndicateur"
         }
       }
       value ResultatIndicateur :: "Un indicateur rendu : sa distribution agrégée sur les réplications, plus des décompositions optionnelles par axe (pour expliquer, pas seulement constater)" {
         fields {
           indicateur : Indicateur required
-          agrege : map required :: "Distribution sur les réplications, tous axes confondus (type Distribution d'auto-opti, à préciser)"
-          ventilations : map :: "AxeDeVentilation -> (clé de l'axe -> distribution) ; absent pour un axe non décomposé"
+          agrege : Distribution required :: "Distribution sur les réplications, tous axes confondus (type Distribution d'auto-opti, à préciser)"
+          ventilations : map<AxeDeVentilation, map<string, Distribution>> :: "AxeDeVentilation -> (clé de l'axe -> distribution) ; absent pour un axe non décomposé"
+        }
+      }
+      value Distribution :: "Les valeurs d'un indicateur sur les réplications ; forme à préciser avec auto-opti" {
+        fields {
+          valeurs : list<decimal> required
         }
       }
       enum AxeDeVentilation :: "Axes selon lesquels un indicateur peut être décomposé (ensemble PROVISOIRE, à préciser lors du détail)" {

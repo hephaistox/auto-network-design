@@ -1,7 +1,7 @@
-// Spécif auto-network-design — PRD (premier brouillon, niveau tactique, 2026-12-21)
-// Issu d'un cadrage oral. Statuts "proposed" : rien n'est encore construit.
+// Spécification d'auto-network-design — PRD, niveau tactique.
+// Statut « proposed » : fonctionnalité dont les critères ne sont pas tous construits, suivie par les issues du dépôt.
 
-product AutoNetworkDesign {
+product "auto-network-design" {
 
   vision "auto-network-design évalue la ROBUSTESSE d'un réseau de distribution multi-niveaux soumis aux
           aléas et aux perturbations. À partir d'un réseau donné et d'un scénario décrit à l'avance,
@@ -30,203 +30,270 @@ product AutoNetworkDesign {
     "Gérer des milliers de références : on travaille sur quelques familles de produits."
   }
 
-  persona AnalysteSupplyChain {
+  persona "Analyste supply chain" {
     role "Analyste / consultant supply chain qui répond à un appel d'offres de refonte de réseau."
-    goals "Comparer des hypothèses de réseau sous des scénarios de perturbation ; chiffrer la
-           robustesse (pas seulement le coût moyen) ; montrer l'impact d'un blocage et l'intérêt des
-           routes de secours."
-    frustrations "Les outils classiques donnent une moyenne déterministe et ne disent rien du risque
-                  ni de la résilience."
+    goals {
+      "Comparer des hypothèses de réseau sous des scénarios de perturbation"
+      "Chiffrer la robustesse, pas seulement le coût moyen"
+      "Montrer l'impact d'un blocage et l'intérêt des routes de secours"
+    }
+    frustrations {
+      "Les outils classiques donnent une moyenne déterministe et ne disent rien du risque ni de la résilience"
+    }
     context "Réseau européen, horizon de plusieurs mois, scénarios de perturbation (politiques, transport) à éprouver."
     weight primary
   }
 
   // --- Jobs ---
-  job EvaluerUnReseauSousUnScenario {
-    persona AnalysteSupplyChain
+  job "Évaluer un réseau sous un scénario" {
+    persona "Analyste supply chain"
     statement "Partant d'un réseau structuré et d'un scénario décrit à l'avance, mesurer la robustesse
                par simulation + réplications, et obtenir chaque indicateur EN DISTRIBUTION."
     type functional
     importance critical
     satisfaction underserved
-    desired-outcomes "Taux de service, coûts (stock / transport), ruptures, retards, résilience et
-                      recours aux routes de secours, chacun en distribution sur les réplications."
+    desired-outcomes {
+      "Obtenir en distribution sur les réplications le taux de service, les coûts (stock, transport), les ruptures, les retards, la résilience et le recours aux routes de secours" { importance high current-satisfaction low }
+    }
   }
-  job ComparerDesScenarios {
-    persona AnalysteSupplyChain
+  job "Comparer des scénarios" {
+    persona "Analyste supply chain"
     statement "Rejouer plusieurs scénarios (dont des blocages) sur un même réseau pour comparer leur
                impact et l'intérêt des routes de secours. RELÈVE DU PARCOURS DE SCÉNARIOS (mécanisme
                distinct de l'évaluation) — HORS v1 : la v1 évalue un scénario à la fois."
     type functional
-    importance high
+    importance important
     satisfaction underserved
   }
-  job ComprendreLeComportementDuReseau {
-    persona AnalysteSupplyChain
+  job "Comprendre le comportement du réseau" {
+    persona "Analyste supply chain"
     statement "Au-delà de la mesure globale, comprendre et expliquer ce que fait le réseau : pouvoir
                explorer et ventiler (breakdown) les indicateurs selon les dimensions pertinentes
                (centre, arc, référence, fenêtre de temps) pour en lire le détail, et non un seul
                agrégat. Exemple — et non la seule situation : un réseau déséquilibré où blocages et
                ruptures se concentrent à un endroit, qu'on veut localiser et attribuer."
     type functional
-    importance high
+    importance important
     satisfaction underserved
-    desired-outcomes "Relier un indicateur à l'endroit et au moment qui l'expliquent, sans se limiter à
-                      un cas de figure particulier."
+    desired-outcomes {
+      "Relier un indicateur à l'endroit et au moment qui l'expliquent, sans se limiter à un cas de figure particulier" { importance high current-satisfaction low }
+    }
   }
 
   // --- Features (v1 = évaluation d'un réseau donné) ---
 
-  feature FEAT-001 {
-    description "Décrire un réseau de distribution multi-niveaux : centres de distribution reliés par des
-                 arcs ; un centre sert des clients et/ou d'autres centres. Familles et références de
-                 produits. Stocks et stocks de sécurité par centre et par référence."
+  feature FEAT-001 "Réseau de distribution multi-niveaux" {
+    summary "Décrire un réseau de distribution multi-niveaux : centres de distribution reliés par des
+             arcs ; un centre sert des clients et/ou d'autres centres. Familles et références de
+             produits. Stocks et stocks de sécurité par centre et par référence."
+    persona "Analyste supply chain"
+    value-proposition "Décrire son propre réseau, avec ses produits et ses stocks, sans écrire de moteur de simulation"
+    priority must
     status proposed
+    addresses "Évaluer un réseau sous un scénario"
     stories {
       US-001 "En tant qu'analyste, je décris le réseau (centres, arcs, clients) et les produits
               (2 familles — poudres, agrégats — × 3 références)." {
-        AC-001-01 "Un arc relie deux centres, ou un centre à un client ; il porte un délai de
-                   transport (loi) et un coût de transport."
-        AC-001-02 "Chaque centre tient un stock et un stock de sécurité par référence."
+        acceptance-criteria {
+          AC-001-01 "Un arc relie deux centres, ou un centre à un client ; il porte un délai de
+                     transport (loi) et un coût de transport."
+          AC-001-02 "Chaque centre tient un stock et un stock de sécurité par référence."
+        }
       }
     }
   }
 
-  feature FEAT-002 {
-    description "Modéliser la demande : une prévision par JOUR et par (client, référence), à laquelle
-                 on ajoute une erreur aléatoire. Pas de temps = le jour."
+  feature FEAT-002 "Demande incertaine" {
+    summary "Modéliser la demande : une prévision par JOUR et par (client, référence), à laquelle
+             on ajoute une erreur aléatoire. Pas de temps = le jour."
+    persona "Analyste supply chain"
+    value-proposition "Éprouver le réseau sous une demande qui s'écarte de la prévision, comme dans la réalité"
+    priority must
     status proposed
+    addresses "Évaluer un réseau sous un scénario"
     stories {
       US-002 "En tant qu'analyste, je fournis une prévision journalière et une loi d'erreur, pour que
               la demande réalisée s'en écarte de façon réaliste (et tester l'effet d'une mauvaise
               prévision)." {
-        AC-002-01 "La demande réalisée d'un jour = prévision + erreur tirée d'une loi (graine fixée)."
+        acceptance-criteria {
+          AC-002-01 "La demande réalisée d'un jour = prévision + erreur tirée d'une loi (graine fixée)."
+        }
       }
     }
   }
 
-  feature FEAT-003 {
-    description "Réapprovisionnement par POINT DE COMMANDE : quand le stock d'une référence passe sous
-                 un seuil, commander une quantité fixe au centre amont. Le seuil couvre la demande
-                 pendant le délai de transport + le stock de sécurité."
+  feature FEAT-003 "Réapprovisionnement par point de commande" {
+    summary "Réapprovisionnement par POINT DE COMMANDE : quand le stock d'une référence passe sous
+             un seuil, commander une quantité fixe au centre amont. Le seuil couvre la demande
+             pendant le délai de transport + le stock de sécurité."
+    persona "Analyste supply chain"
+    value-proposition "Voir les stocks se recompléter selon la politique réellement appliquée"
+    priority must
     status proposed
+    addresses "Évaluer un réseau sous un scénario"
     stories {
       US-003 "En tant que centre, je recommande automatiquement au point de commande, pour couvrir la
               demande pendant le délai et le stock de sécurité." {
-        AC-003-01 "Sous le seuil → commande d'une quantité fixe au centre amont, acheminée par une
-                   route (voir FEAT-005)."
+        acceptance-criteria {
+          AC-003-01 "Sous le seuil → commande d'une quantité fixe au centre amont, acheminée par une
+                     route (voir FEAT-005)."
+        }
       }
     }
   }
 
-  feature FEAT-004 {
-    description "Transport à délai ALÉATOIRE sur chaque arc (loi), à l'échelle européenne (≈ 1 semaine
-                 à 2 mois). Coût de transport par arc."
+  feature FEAT-004 "Transport à délai aléatoire" {
+    summary "Transport à délai ALÉATOIRE sur chaque arc (loi), à l'échelle européenne (≈ 1 semaine
+             à 2 mois). Coût de transport par arc."
+    persona "Analyste supply chain"
+    value-proposition "Mesurer l'effet des délais variables sur le service, au lieu d'un délai moyen"
+    priority must
     status proposed
+    addresses "Évaluer un réseau sous un scénario"
     stories {
       US-004 "En tant qu'arc, j'achemine une commande avec un délai tiré d'une loi, et je facture un
               coût de transport." {
-        AC-004-01 "Le délai effectif d'un arc intègre l'aléa et l'effet des aléas de scénario en
-                   cours (FEAT-006)."
+        acceptance-criteria {
+          AC-004-01 "Le délai effectif d'un arc intègre l'aléa et l'effet des aléas de scénario en
+                     cours (FEAT-006)."
+        }
       }
     }
   }
 
-  feature FEAT-005 {
-    description "Reroutage par RÈGLE DU MODÈLE : pour chaque (origine, destination), une route
-                 principale et une liste ORDONNÉE de routes de secours. Au départ d'une commande, on
-                 prend la première route utilisable (aucun arc bloqué). Sinon la commande attend."
+  feature FEAT-005 "Reroutage par routes de secours" {
+    summary "Reroutage par RÈGLE DU MODÈLE : pour chaque (origine, destination), une route
+             principale et une liste ORDONNÉE de routes de secours. Au départ d'une commande, on
+             prend la première route utilisable (aucun arc bloqué). Sinon la commande attend."
+    persona "Analyste supply chain"
+    value-proposition "Mesurer l'intérêt des routes de secours quand une liaison est bloquée"
+    priority must
     status proposed
+    addresses "Évaluer un réseau sous un scénario"
     stories {
       US-005 "En tant que modèle, je choisis au départ d'une commande la première route utilisable
               (principale puis secours) ; si aucune, la commande est en attente (backorder)." {
-        AC-005-01 "Choix de route AU DÉPART uniquement ; un transport déjà parti subit le blocage
-                   (retard) — pas de réacheminement en cours de route (niveau tactique)."
-        AC-005-02 "Aucune route utilisable → backorder, qui alimente ruptures et retards."
+        acceptance-criteria {
+          AC-005-01 "Choix de route AU DÉPART uniquement ; un transport déjà parti subit le blocage
+                     (retard) — pas de réacheminement en cours de route (niveau tactique)."
+          AC-005-02 "Aucune route utilisable → backorder, qui alimente ruptures et retards."
+        }
       }
     }
   }
 
-  feature FEAT-006 {
-    description "Scénario = suite, DÉJÀ CONSTRUITE, d'aléas posés sur les arcs : ralentissement
-                 (× facteur) ou blocage total, sur une fenêtre de temps. L'évaluation le rejoue TEL QUEL.
-                 GÉNÉRER des scénarios (par perturbation) est une couche séparée, hors v1."
+  feature FEAT-006 "Scénario de perturbation déjà construit" {
+    summary "Scénario = suite, DÉJÀ CONSTRUITE, d'aléas posés sur les arcs : ralentissement
+             (× facteur) ou blocage total, sur une fenêtre de temps. L'évaluation le rejoue TEL QUEL.
+             GÉNÉRER des scénarios (par perturbation) est une couche séparée, hors v1."
+    persona "Analyste supply chain"
+    value-proposition "Éprouver le réseau sous les blocages et les ralentissements que l'on redoute"
+    priority must
     status proposed
+    addresses "Évaluer un réseau sous un scénario"
     stories {
       US-006 "En tant qu'analyste, je fournis à l'avance un scénario déjà construit (quels arcs, quelles
               fenêtres, ralentissement ou blocage) pour éprouver le réseau." {
-        AC-006-01 "Un aléa de scénario vise un arc, une fenêtre [début, fin], un effet
-                   (facteur de ralentissement, ou blocage)."
-        AC-006-02 "L'évaluation reçoit le scénario déjà construit et le rejoue tel quel : elle ne voit pas
-                   de « perturbation ». La génération de scénarios est hors v1."
+        acceptance-criteria {
+          AC-006-01 "Un aléa de scénario vise un arc, une fenêtre [début, fin], un effet
+                     (facteur de ralentissement, ou blocage)."
+          AC-006-02 "L'évaluation reçoit le scénario déjà construit et le rejoue tel quel : elle ne voit pas
+                     de « perturbation ». La génération de scénarios est hors v1."
+        }
       }
     }
   }
 
-  feature FEAT-007 {
-    description "Évaluation = simuler le scénario sur N réplications (graine par réplication) et rendre
-                 chaque indicateur EN DISTRIBUTION, pas seulement en moyenne. Exécution déléguée à
-                 auto-sim / auto-opti."
+  feature FEAT-007 "Évaluation en distribution" {
+    summary "Évaluation = simuler le scénario sur N réplications (graine par réplication) et rendre
+             chaque indicateur EN DISTRIBUTION, pas seulement en moyenne. Exécution déléguée à
+             auto-sim / auto-opti."
+    persona "Analyste supply chain"
+    value-proposition "Juger la robustesse sur la dispersion des résultats, pas sur une moyenne"
+    priority must
     status proposed
+    addresses "Évaluer un réseau sous un scénario", "Comprendre le comportement du réseau"
     stories {
       US-007 "En tant qu'analyste, je lance une évaluation (scénario + N réplications) et j'obtiens
               les indicateurs en distribution." {
-        AC-007-01 "Indicateurs : taux de service ; coût de stock ; coût de transport ; ruptures
-                   (nombre, durée, intensité, quantité manquante, par centre) ; retards générés ;
-                   temps de rétablissement (résilience) ; recours aux routes de secours (nombre +
-                   surcoût)."
-        AC-007-02 "Chaque indicateur est rendu en DISTRIBUTION sur les réplications."
-        AC-007-03 "La RUPTURE est un événement à part entière (intensité, quantité manquante, durée) ;
-                   son coût est calculé à côté, sans être confondu avec la mesure."
-        AC-007-04 "Les indicateurs sont consultables en agrégat ET ventilables selon les dimensions
-                   pertinentes (centre, arc, référence, fenêtre de temps), pour expliquer un résultat
-                   et non seulement le constater. Les dimensions exactes restent à préciser."
+        acceptance-criteria {
+          AC-007-01 "Indicateurs : taux de service ; coût de stock ; coût de transport ; ruptures
+                     (nombre, durée, intensité, quantité manquante, par centre) ; retards générés ;
+                     temps de rétablissement (résilience) ; recours aux routes de secours (nombre +
+                     surcoût)."
+          AC-007-02 "Chaque indicateur est rendu en DISTRIBUTION sur les réplications."
+          AC-007-03 "La RUPTURE est un événement à part entière (intensité, quantité manquante, durée) ;
+                     son coût est calculé à côté, sans être confondu avec la mesure."
+          AC-007-04 "Les indicateurs sont consultables en agrégat ET ventilables selon les dimensions
+                     pertinentes (centre, arc, référence, fenêtre de temps), pour expliquer un résultat
+                     et non seulement le constater. Les dimensions exactes restent à préciser."
+        }
       }
     }
   }
 
-  feature FEAT-008 {
-    description "Hypothèses de construction EXPLICITES : tout modèle repose sur des simplifications
-                 (politique de réapprovisionnement, choix d'approvisionnement/route figé au départ, pas de
-                 réacheminement en cours de route, backorder si aucune route, pas de granularité
-                 infra-journalière, mode de stock de sécurité, demande = prévision + erreur, client =
-                 feuille…). auto-network-design les tient explicites et les MONTRE à l'utilisateur, pour
-                 qu'un résultat soit lu à sa juste portée."
+  feature FEAT-008 "Hypothèses de construction explicites" {
+    summary "Hypothèses de construction EXPLICITES : tout modèle repose sur des simplifications
+             (politique de réapprovisionnement, choix d'approvisionnement/route figé au départ, pas de
+             réacheminement en cours de route, backorder si aucune route, pas de granularité
+             infra-journalière, mode de stock de sécurité, demande = prévision + erreur, client =
+             feuille…). auto-network-design les tient explicites et les MONTRE à l'utilisateur, pour
+             qu'un résultat soit lu à sa juste portée."
+    persona "Analyste supply chain"
+    value-proposition "Lire un résultat à sa juste portée, en connaissant les simplifications qui le portent"
+    priority should
     status proposed
+    addresses "Comprendre le comportement du réseau"
     stories {
       US-008 "En tant qu'analyste, je vois la liste des hypothèses sous lesquelles un résultat a été
               produit, pour en juger la portée et la crédibilité." {
-        AC-008-01 "Toute évaluation est accompagnée de la liste des hypothèses de construction retenues."
-        AC-008-02 "Les hypothèses sont rendues LISIBLES pour l'utilisateur (montrées, pas seulement codées) ;
-                   chacune est rattachée à l'élément du modèle qu'elle concerne."
-        AC-008-03 "Chaque hypothèse porte le choix retenu quand il y en a un (p. ex. stock de sécurité par
-                   quantité ou par couverture), de sorte que deux évaluations comparables exposent leurs
-                   différences d'hypothèses."
+        acceptance-criteria {
+          AC-008-01 "Toute évaluation est accompagnée de la liste des hypothèses de construction retenues."
+          AC-008-02 "Les hypothèses sont rendues LISIBLES pour l'utilisateur (montrées, pas seulement codées) ;
+                     chacune est rattachée à l'élément du modèle qu'elle concerne."
+          AC-008-03 "Chaque hypothèse porte le choix retenu quand il y en a un (p. ex. stock de sécurité par
+                     quantité ou par couverture), de sorte que deux évaluations comparables exposent leurs
+                     différences d'hypothèses."
+        }
       }
     }
   }
 
-  feature FEAT-009 {
-    description "Démonstration de la verticale : un jeu de données d'entrée (un réseau exemple) et un
-                 ensemble de scénarios exemples, prêts à lancer, montrant la verticale de bout en bout
-                 (construction du modèle → évaluation → indicateurs en distribution + hypothèses).
-                 Présentée par le widget (UI + cœur cljc compilé en JS), embarquée par la landing."
+  feature FEAT-009 "Démonstration de la verticale" {
+    summary "Démonstration de la verticale : un jeu de données d'entrée (un réseau exemple) et un
+             ensemble de scénarios exemples, prêts à lancer, montrant la verticale de bout en bout
+             (construction du modèle → évaluation → indicateurs en distribution + hypothèses).
+             Présentée par le widget (UI + cœur cljc compilé en JS), embarquée par la landing."
+    persona "Analyste supply chain"
+    value-proposition "Voir la verticale de bout en bout sur un réseau et des scénarios prêts à lancer"
+    priority should
     status proposed
+    addresses "Évaluer un réseau sous un scénario"
     stories {
       US-009 "En tant que visiteur, je lance la démonstration sur des données et des scénarios fournis,
               et je vois la robustesse du réseau en distribution." {
-        AC-009-01 "La démo embarque un jeu de données d'entrée (réseau exemple) et un ENSEMBLE de scénarios
-                   exemples, choisis dans le widget."
-        AC-009-02 "Chaque scénario choisi est évalué INDÉPENDAMMENT (une évaluation = un scénario) ; le
-                   widget montre les indicateurs en distribution et les hypothèses. Comparer les scénarios
-                   entre eux (parcours) reste hors v1."
-        AC-009-03 "La démo tourne dans le widget (cœur cljc compilé en JS) ; la même évaluation est
-                   reproductible en back-end sur le cœur cljc, à graine fixée."
+        acceptance-criteria {
+          AC-009-01 "La démo embarque un jeu de données d'entrée (réseau exemple) et un ENSEMBLE de scénarios
+                     exemples, choisis dans le widget."
+          AC-009-02 "Chaque scénario choisi est évalué INDÉPENDAMMENT (une évaluation = un scénario) ; le
+                     widget montre les indicateurs en distribution et les hypothèses. Comparer les scénarios
+                     entre eux (parcours) reste hors v1."
+          AC-009-03 "La démo tourne dans le widget (cœur cljc compilé en JS) ; la même évaluation est
+                     reproductible en back-end sur le cœur cljc, à graine fixée."
+        }
       }
     }
   }
 
-  release "v1 : évaluation d'un réseau DONNÉ sous un scénario DONNÉ, indicateurs en distribution.
-           Ultérieur : gestion/exploration de scénarios, puis optimisation (quels centres, quels
-           stocks, quelles routes)."
+  release "v1 — Évaluation d'un réseau donné" {
+    theme "Évaluation d'un réseau DONNÉ sous un scénario DONNÉ, indicateurs en distribution"
+    status in-progress
+    includes { "FEAT-001" "FEAT-002" "FEAT-003" "FEAT-004" "FEAT-005" "FEAT-006" "FEAT-007" "FEAT-008" "FEAT-009" }
+  }
+
+  release "Ultérieur — Scénarios, puis optimisation" {
+    theme "Gestion et exploration de scénarios, puis optimisation (quels centres, quels stocks, quelles routes)"
+    status planned
+    depends-on "v1 — Évaluation d'un réseau donné"
+  }
 }

@@ -20,7 +20,13 @@ les moteurs **auto-sim** (simulation à événements discrets + réplications) e
 transitif, **auto-opti** (aléa, lois, graines), via la façade `auto-sim.alea`. En v1,
 elle ne dépend que d'auto-sim.
 
-Le spécif complet (PRD, domaine, sysreq, archi) est dans `specs/`.
+La spécification complète (PRD, domaine, sysreq, archi) est dans `specs/`.
+
+## Dossiers
+
+- `src/` : le code livré ;
+- `test/unit/` : les tests par l'exemple, `test/prop/` : les tests par propriété, sur des réseaux générés ;
+- `specs/` : les modèles Specy et le registre de conformité au socle.
 
 ## Développement
 
@@ -29,6 +35,7 @@ Les commandes ont le même nom dans chaque projet de l'organisation (`bb tasks` 
 ```bash
 bb try                    # essai à la main : un REPL
 bb bp                     # tests rapides : bb format, bb lint, bb test
+bb prop-test              # tests par propriété, sur la JVM ; bb cljs-node-test les lance aussi sous Node.js
 bb gha                    # tous les contrôles, exactement ce que lance « Commit validation » : un nouveau s'y ajoute
 bb claude-ship -m "…"     # livre sur main : un seul commit, bb bp, puis les contrôles de GitHub
 bb claude-release <v>     # publie une version, candidate d'abord
@@ -38,6 +45,6 @@ bb claude-release <v>     # publie une version, candidate d'abord
 
 ## Point de départ
 
-`src/cljc/auto_network_design/exemple.cljc` contient la **data map d'un petit réseau
-d'exemple** (mots-clés namespacés `nd`), point de départ concret avant le schéma Malli
-et les registres de construction.
+`src/auto_network_design/exemple.cljc` contient la **data map d'un petit réseau
+d'exemple** (mots-clés namespacés `nd`). Son schéma Malli et les registres de construction
+sont à construire ([issue 4](https://github.com/hephaistox/auto-network-design/issues/4)).

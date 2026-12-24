@@ -1,7 +1,7 @@
 (ns auto-network-design.exemple
   "Un petit réseau de distribution D'EXEMPLE, sous forme de data map à mots-clés
-  namespacés (alias `nd`). Point de départ concret (issue #1) avant le schéma Malli
-  et les registres de construction (issue #4). Portable JVM/JS : une simple donnée.")
+  namespacés (alias `nd`). Portable JVM/JS : une simple donnée. Son schéma Malli et les
+  registres de construction sont à construire (issue #4).")
 
 ;; Mise en forme gardée à la main : `bb format` mettrait une quantité par ligne.
 ;!zprint {:format :skip}
@@ -10,7 +10,7 @@
   deux clients, deux familles et trois références, avec stocks initiaux, politiques de
   réapprovisionnement (point de commande), approvisionnements (principal + secours),
   demande (une quantité par jour, 21 par ligne ; le jour 0 est un lundi) et horizon.
-  Les lois sont décrites de façon lisible pour l'instant ; leur forme définitive sera figée par le schéma Malli."
+  Une loi est une map lisible : `:nd/loi`, `:nd/moyenne`, `:nd/ecart-type`."
   #:nd{:horizon-jours 730
        :familles [:famille/poudres :famille/agregats]
        :references [#:nd{:id :ref/p1 :famille :famille/poudres}
