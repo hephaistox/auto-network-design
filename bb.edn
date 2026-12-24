@@ -58,7 +58,7 @@
                   exit)}
   docs {:doc "Docs"
         :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
-        :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages")
+        :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" "codox")
                   exit)}
   format {:doc "Format"
           :requires [[auto-build.tasks.formatting :as task-format]
@@ -69,7 +69,7 @@
              :extra-paths ["env/dev/resources"]
              :requires [[auto-build.tasks.heph-info :as heph-info]
                         [auto-build.echo :refer [level1-header]]]
-             :task (-> (heph-info/heph-info level1-header (current-task))
+             :task (-> (heph-info/heph-info level1-header (current-task) ".")
                        exit)}
   lint {:doc "Lint"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
@@ -78,11 +78,11 @@
   repl {:doc "Clojure repl"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
-        :task (-> (build-repl/repl level1-header "." (current-task))
+        :task (-> (build-repl/repl level1-header "." (current-task) [:repl] 7004)
                   exit)}
   uberjar {:doc "Uberjar"
            :override-builtin true
            :requires [[auto-build.tasks.uberjar :as build-uberjar]
                       [auto-build.echo :refer [level1-header]]]
-           :task (-> (build-uberjar/uberjar level1-header "." "target/uberjar" "")
+           :task (-> (build-uberjar/uberjar level1-header "." "target/uberjar")
                      exit)}}}
