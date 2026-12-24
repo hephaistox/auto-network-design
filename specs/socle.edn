@@ -183,14 +183,14 @@
     :preuve
     "Relecture du 2026-12-24 : moteur, file d'événements et tri viennent d'auto-sim, l'arrondi de clojure.math ; auto-core et auto-sim n'offrent rien pour le journal du déroulé, texte propre au métier (recherche dans leurs sources)"
     :le "2026-12-24"
-    :lu "efa04c48422f"}
+    :lu "4f6a0b3f1c7b"}
    "REQ-COD-003"
    {:titre "Version locale suivie jusqu'à sa reprise"
     :statut :sans-objet
     :raison
     "Aucune fonction de src/ ne relève d'une bibliothèque de l'organisation (relu le 2026-12-24) : pas de version locale à suivre"
     :le "2026-12-24"
-    :lu "ff8c512ca632"}
+    :lu "638070d39d9a"}
    "REQ-DPT-001"
    {:titre "Chaque changement vérifié"
     :statut :tenue
@@ -218,14 +218,14 @@
     :preuve
     "specs/socle.edn, relu le 2026-12-24 ; contrôlé à chaque push par bb deps-check (.github/workflows/deps_check.yml), chaque écart nommant son issue"
     :le "2026-12-24"
-    :lu "bc22d03ddbeb"}
+    :lu "8ad7326104ae"}
    "REQ-DPT-005"
    {:titre "Dépôt propre en fin de travail"
     :statut :tenue
     :preuve
     "bb tidy contrôle chaque clause (test repo-state-test/findings-test d'auto-build) ; à lancer quand un travail est déclaré terminé"
     :le "2026-12-24"
-    :lu "ea545825bf1d"}
+    :lu "d1a68f39aea5"}
    "REQ-DPT-006"
    {:titre "Images livrées sans donnée personnelle cachée"
     :statut :sans-objet
@@ -281,14 +281,14 @@
     :preuve
     "bb tidy échoue tant qu'une issue, une pull request, une exigence à classer ou un écart reste (tests repo-state-test/findings-test et socle-registry-test/findings-test d'auto-build) ; à lancer en fin de travail"
     :le "2026-12-24"
-    :lu "ac49ba409f85"}
+    :lu "eeebf414c9b4"}
    "REQ-DPT-014"
    {:titre "Chaîne verte en fin de travail"
     :statut :tenue
     :preuve
     "bb tidy échoue quand la dernière exécution d'un workflow sur main n'a pas réussi (test repo-state-test/findings-test d'auto-build) ; à lancer en fin de travail"
     :le "2026-12-24"
-    :lu "d5939549943c"}
+    :lu "b45956a55856"}
    "REQ-DPT-015"
    {:titre "Une seule tâche pour les contrôles"
     :statut :tenue
