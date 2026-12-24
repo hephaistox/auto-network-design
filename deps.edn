@@ -27,6 +27,6 @@
   :test-clj {:extra-paths ["test/cljc" "test/resources"]
              :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/cljc"]}}
  ;; Network Design ne dépend QUE d'auto-sim en v1 ; auto-opti arrive en transitif (façade auto-sim.alea).
- ;; SHA = HEAD main d'auto-sim au 2026-12-23, à figer/valider.
- :deps {io.github.hephaistox/auto-sim {:git/sha "f2b8b3e3fcfc74760c719467835065be037cac65"}}
+ ;; SHA = HEAD main d'auto-sim après la réécriture « start from scratch » (moteur auto-sim.engine.*).
+ :deps {io.github.hephaistox/auto-sim {:git/sha "28b9649c635c9a5556e346f99330be181520f150"}}
  :paths ["src/cljc" "resources"]}
