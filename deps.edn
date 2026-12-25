@@ -22,8 +22,8 @@
    :extra-deps {codox/codox {:mvn/version "0.10.8"}}}
   :repl {:exec-args {:port 7004}
          :exec-fn auto-build.repl.entry-point/start
-         :extra-deps {cider/cider-nrepl {:mvn/version "0.50.2"}
-                      refactor-nrepl/refactor-nrepl {:mvn/version "3.10.0"}}
+         :extra-deps {cider/cider-nrepl {:mvn/version "0.65.1"}
+                      refactor-nrepl/refactor-nrepl {:mvn/version "3.16.0"}}
          :extra-paths ["test/unit"]}
   :test-clj {:extra-paths ["test/unit"]
              :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/unit"]}
@@ -31,7 +31,7 @@
               :extra-paths ["test/prop"]
               :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/prop"]}}
  ;; Network Design ne dépend QUE d'auto-sim (REQ-NFR-004) ; auto-opti arrive en transitif (façade auto-sim.alea).
- :deps {com.github.hephaistox/auto-sim {:git/sha "f9b96b26a6a9d5fbe9cc7a5dac5b641542633c54"
+ :deps {com.github.hephaistox/auto-sim {:git/sha "c415c4d18274051b7a9472a712056bc8b37fc388"
                                         :hephaistox/dir "../auto_sim"}}
  ;; Google's mirror slows robots less than Maven Central, kept as a second source (socle:REQ-CHD-011)
  :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
