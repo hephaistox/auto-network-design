@@ -431,4 +431,13 @@ requirements "Exigences non fonctionnelles" scoped-to NFR {
      embarqué par la landing = l'UI de démo PLUS le cœur compilé en JS (ce qu'il faut pour l'animer) ; il
      embarque le cœur mais n'est pas la verticale. L'enrichissement des bibliothèques reste possible."
     priority must
+
+  REQ-NFR-007 "Catalogue des fonctionnalités" : ubiquitous
+    :: "Application à auto-network-design de socle:REQ-BWB-001. La bibliothèque ne dessine rien encore : le catalogue
+        dessine ses résultats, chacun dans ses états, dans des pages sans serveur ni JavaScript. Il n'est pas livré"
+    "auto-network-design doit montrer dans un catalogue les réseaux acceptés et refusés, les indicateurs et le journal
+     d'une simulation, les lois de délai et les règles de réapprovisionnement, et échouer à la validation si une entrée
+     d'un de ces registres y manque, si un réseau y est refusé pour une autre raison que celle annoncée, si une valeur
+     ne peut pas être dessinée ou si une page a un défaut d'accessibilité."
+    priority must
 }

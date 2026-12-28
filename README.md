@@ -26,6 +26,7 @@ La spécification complète (PRD, domaine, sysreq, archi) est dans `specs/`.
 
 - `src/` : le code livré ;
 - `test/unit/` : les tests par l'exemple, `test/prop/` : les tests par propriété, sur des réseaux générés ;
+- `env/portfolio/` : le catalogue des fonctionnalités, qui n'est pas livré ;
 - `specs/` : les modèles Specy et le registre de conformité au socle.
 
 ## Développement
@@ -36,12 +37,24 @@ Les commandes ont le même nom dans chaque projet de l'organisation (`bb tasks` 
 bb local                  # essai à la main : un REPL
 bb bp                     # tests rapides : bb format, bb lint, bb test
 bb prop-test              # tests par propriété, sur la JVM ; bb cljs-node-test les lance aussi sous Node.js
+bb portfolio              # ouvre le catalogue : réseaux, simulations, lois et règles, chacun dans ses états
+bb portfolio-check        # chaque page du catalogue dans Chrome, avec son contrôle d'accessibilité
+bb resources              # refuse une image, une police ou un son absent de la liste « Ressources » plus bas
 bb gha                    # tous les contrôles, exactement ce que lance « Commit validation » : un nouveau s'y ajoute
 bb la -m "…"              # livre : un seul commit, bb bp, contrôles de GitHub sur une branche, puis main avance dessus
 bb prod 1.2.3             # pose une version sur le commit de main, une fois essayé
 ```
 
 `specs/socle.edn` classe chaque règle du [socle](https://github.com/hephaistox/auto-socle) : tenue, ou en écart avec son issue.
+
+Une loi ou une règle ajoutée à un registre de la bibliothèque s'ajoute aussi au catalogue, sinon `bb portfolio-check` échoue.
+
+`main` n'accepte qu'un commit que « Commit validation » a vérifié, administrateurs compris : `bb la` l'y amène.
+
+## Ressources
+
+Chaque image, icône, police ou son du dépôt est écrit ici, avec son chemin, sa provenance et sa licence. Il n'y en a aucun
+aujourd'hui.
 
 ## Point de départ
 

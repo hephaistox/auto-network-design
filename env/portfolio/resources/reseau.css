@@ -1,0 +1,19 @@
+.node {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+svg .name {
+  fill: var(--text);
+}
+svg .on-line {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 8px;
+}
+.journal {
+  font-size: 0.875rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding-left: 1.25rem;
+}

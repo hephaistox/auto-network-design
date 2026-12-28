@@ -175,30 +175,23 @@
     :lu "34c241dc31b4"}
    "REQ-BWB-001"
    {:titre "Chaque fonctionnalité visible dans un catalogue"
-    :statut :ecart
-    :issue 26
-    :le "2026-12-26"
-    :lu "2732cb04d742"
-    :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "2d601095d7a0"}
-    :detail "Aucun catalogue : le réseau et le résultat d'une simulation ne se voient nulle part"
+    :statut :tenue
+    :preuve
+    "env/portfolio/src/auto_network_design/portfolio.clj, pages : trois pages (réseaux, simulations, lois et règles), chaque fonctionnalité dans ses états ; bb portfolio les ouvre sans serveur ; bb portfolio-check, dans bb gha, échoue si une loi ou une règle y manque et sur un défaut d'accessibilité (REQ-NFR-007)"
     :raison
-    "bb portfolio ouvre le catalogue, rangé dans env/portfolio, sans application cliente ; bb portfolio-check, que bb gha lance à chaque envoi, le construit et ouvre chacune de ses pages dans un navigateur : une erreur ou un défaut d'accessibilité le fait échouer"}}
+    "bb portfolio ouvre le catalogue, rangé dans env/portfolio, sans application cliente ; bb portfolio-check, que bb gha lance à chaque envoi, le construit et ouvre chacune de ses pages dans un navigateur : une erreur ou un défaut d'accessibilité le fait échouer"
+    :le "2026-12-28"
+    :lu "2732cb04d742"}}
   "socle_depot.sysreq"
   {"REQ-CHD-001"
    {:titre "Livraison par la chaîne seulement"
-    :statut :ecart
-    :issue 24
-    :le "2026-12-26"
-    :lu "f7e5948b63a2"
-    :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "80aeacce7a95"}
-    :detail
-    ".github/workflows/release.yml, seul à publier : bb deploy (bb.edn) refuse hors de GitHub Actions (auto-build, version-refusals-test) et ne pose l'étiquette que sur main ; aucune étiquette n'existe hors de lui"
+    :statut :tenue
+    :preuve
+    "Règle « Main » du dépôt GitHub : contrôle « clojure » de « Commit validation » exigé, administrateurs compris ; .github/workflows/release.yml, seul chemin de publication d'une version : bb deploy refuse hors de la chaîne et part de main (test deploy-test/version-refusals-test d'auto-build)"
     :raison
-    "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"}
+    "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"
+    :le "2026-12-28"
+    :lu "f7e5948b63a2"}
    "REQ-CHD-002"
    {:titre "Tests réussis avant de livrer"
     :statut :tenue
@@ -424,17 +417,13 @@
     :lu "e9140f6a603f"}
    "REQ-DPT-009"
    {:titre "Branche d'intégration protégée"
-    :statut :ecart
-    :issue 24
-    :le "2026-12-26"
-    :lu "c348861d803a"
-    :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "596d66cd5528"}
-    :detail
-    "Règle GitHub « Main », active, sans exception : suppression et réécriture de main refusées ; la fusion ne livre pas une bibliothèque"
+    :statut :tenue
+    :preuve
+    "Règle « Main » du dépôt GitHub, relue le 2026-12-28, active, sans exception : ni suppression ni réécriture, contrôle « clojure » exigé"
     :raison
-    "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"}
+    "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"
+    :le "2026-12-28"
+    :lu "c348861d803a"}
    "REQ-DPT-010"
    {:titre "Termes du socle lus selon la nature du projet"
     :statut :tenue
@@ -541,17 +530,13 @@
                   :lu "0f47f21d5184"}
    "REQ-EXP-015"
    {:titre "Provenance et licence écrites pour chaque ressource livrée"
-    :statut :ecart
-    :issue 27
-    :le "2026-12-26"
-    :lu "9f2d35a3cf18"
-    :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "e5dc72229035"}
-    :detail
-    "Aucune image, police ni son livré aujourd'hui, mais bb resources n'existe pas : rien n'arrêterait le premier ajouté sans provenance"
+    :statut :tenue
+    :preuve
+    "bb resources, dans bb gha (test resources-test/resources-test d'auto-build), avec README.md comme liste"
     :raison
-    "Pour chaque image, police ou son livré, on sait d'où il vient et de quel droit on l'utilise : bb resources, dans bb gha, échoue quand un fichier n'est pas dans la liste qui le dit"}
+    "Pour chaque image, police ou son livré, on sait d'où il vient et de quel droit on l'utilise : bb resources, dans bb gha, échoue quand un fichier n'est pas dans la liste qui le dit"
+    :le "2026-12-28"
+    :lu "9f2d35a3cf18"}
    "REQ-LIV-001"
    {:titre "Pas de sources ni de fichiers de développement"
     :statut :sans-objet

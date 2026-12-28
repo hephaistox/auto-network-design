@@ -1,0 +1,122 @@
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#ffffff, #191919);
+  --text: light-dark(#191919, #efefef);
+  --muted: light-dark(#666666, #9c9c9c);
+  --grid: light-dark(#e4e4e4, #333333);
+  --series-1: light-dark(#257de0, #338ced);
+  --series-2: light-dark(#f47230, #e76624);
+  --series-3: light-dark(#00b894, #00a888);
+}
+body {
+  background: var(--surface);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  margin: 1rem auto;
+  max-width: 72rem;
+  padding: 0 1rem;
+}
+a {
+  color: inherit;
+  display: inline-block;
+  min-height: 1.5rem;
+}
+.states {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+}
+figure {
+  border: 1px solid var(--grid);
+  border-radius: 0.5rem;
+  margin: 0;
+  padding: 0.75rem;
+}
+h2,
+h3 {
+  margin: 0.5rem 0;
+}
+h3 {
+  font-size: 1rem;
+}
+figcaption,
+.legend,
+.facts {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+svg {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+svg text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.legend span {
+  margin-right: 1rem;
+  white-space: nowrap;
+}
+.legend svg {
+  display: inline-block;
+  height: 0.75rem;
+  vertical-align: middle;
+  width: 1.25rem;
+}
+.empty {
+  color: var(--muted);
+  padding: 3rem 0;
+  text-align: center;
+}
+.axis {
+  stroke: var(--grid);
+}
+.fill-1 {
+  fill: var(--series-1);
+}
+.fill-2 {
+  fill: var(--series-2);
+}
+.fill-3 {
+  fill: var(--series-3);
+}
+.fill-0 {
+  fill: var(--muted);
+}
+.band {
+  fill: var(--series-1);
+  opacity: 0.2;
+}
+.line-1,
+.line-2,
+.line-3,
+.line-0 {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.line-1 {
+  stroke: var(--series-1);
+}
+.line-2 {
+  stroke: var(--series-2);
+}
+.line-3 {
+  stroke: var(--series-3);
+}
+.line-0 {
+  stroke: var(--muted);
+}
+.dash {
+  stroke-dasharray: 5 4;
+}
+.dots {
+  stroke-width: 4;
+}
+.cells,
+.legend .dots {
+  stroke-width: 7;
+}
