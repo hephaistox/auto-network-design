@@ -178,9 +178,12 @@
     :statut :tenue
     :preuve
     "env/portfolio/src/auto_network_design/portfolio.clj, pages : trois pages (réseaux, simulations, lois et règles), chaque fonctionnalité dans ses états ; bb portfolio les ouvre sans serveur ; bb portfolio-check, dans bb gha, échoue si une loi ou une règle y manque et sur un défaut d'accessibilité (REQ-NFR-007)"
+    :le "2026-12-28"
+    :avis {:verdict :accord
+           :le "2026-12-28"
+           :lu "5bf56a993eb7"}
     :raison
     "bb portfolio ouvre le catalogue, rangé dans env/portfolio, sans application cliente ; bb portfolio-check, que bb gha lance à chaque envoi, le construit et ouvre chacune de ses pages dans un navigateur : une erreur ou un défaut d'accessibilité le fait échouer"
-    :le "2026-12-28"
     :lu "2732cb04d742"}}
   "socle_depot.sysreq"
   {"REQ-CHD-001"
@@ -188,9 +191,12 @@
     :statut :tenue
     :preuve
     "Règle « Main » du dépôt GitHub : contrôle « clojure » de « Commit validation » exigé, administrateurs compris ; .github/workflows/release.yml, seul chemin de publication d'une version : bb deploy refuse hors de la chaîne et part de main (test deploy-test/version-refusals-test d'auto-build)"
+    :le "2026-12-28"
+    :avis {:verdict :accord
+           :le "2026-12-28"
+           :lu "f15f57ec9581"}
     :raison
     "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"
-    :le "2026-12-28"
     :lu "f7e5948b63a2"}
    "REQ-CHD-002"
    {:titre "Tests réussis avant de livrer"
@@ -419,10 +425,13 @@
    {:titre "Branche d'intégration protégée"
     :statut :tenue
     :preuve
-    "Règle « Main » du dépôt GitHub, relue le 2026-12-28, active, sans exception : ni suppression ni réécriture, contrôle « clojure » exigé"
+    "Règle « Main » du dépôt GitHub, relue le 2026-12-28, active, sans exception : ni suppression ni réécriture, contrôle « clojure » exigé ; envoi direct d'un commit non vérifié (d80723d) refusé par GitHub le 2026-12-28"
+    :le "2026-12-28"
+    :avis {:verdict :accord
+           :le "2026-12-28"
+           :lu "f0795abeb1a1"}
     :raison
     "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"
-    :le "2026-12-28"
     :lu "c348861d803a"}
    "REQ-DPT-010"
    {:titre "Termes du socle lus selon la nature du projet"
@@ -533,9 +542,12 @@
     :statut :tenue
     :preuve
     "bb resources, dans bb gha (test resources-test/resources-test d'auto-build), avec README.md comme liste"
+    :le "2026-12-28"
+    :avis {:verdict :accord
+           :le "2026-12-28"
+           :lu "d7a5a61295a7"}
     :raison
     "Pour chaque image, police ou son livré, on sait d'où il vient et de quel droit on l'utilise : bb resources, dans bb gha, échoue quand un fichier n'est pas dans la liste qui le dit"
-    :le "2026-12-28"
     :lu "9f2d35a3cf18"}
    "REQ-LIV-001"
    {:titre "Pas de sources ni de fichiers de développement"
