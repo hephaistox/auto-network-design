@@ -1,4 +1,4 @@
-{:deps {com.github.hephaistox/auto-build {:git/sha "93b15fc5555c3f3e66eb150940059dee707dd336"}}
+{:deps {com.github.hephaistox/auto-build {:git/sha "626d87600383421c95e506d6df63e6d7cc25ff03"}}
  :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
              "maven-central" {:url "https://repo1.maven.org/maven2/"}}
  :paths []
@@ -109,15 +109,16 @@
   portfolio
   {:doc
    "Portfolio of the features whose result can be seen, each in its states: writes its pages, and opens them"
-   :requires [[babashka.fs :as fs]]
-   :task (do (shell "clojure -M:portfolio")
+   :requires [[auto-build.project.chantier :as chantier] [babashka.fs :as fs]]
+   :task (do (apply shell (chantier/clojure-cmd "." ["clojure" "-M:portfolio"]))
              (shell (if (fs/which "open") "open" "xdg-open") "target/portfolio/index.html"))}
   portfolio-check
   {:doc
    "Every page of the portfolio in a real Chrome: nothing missing nor impossible to draw, then its axe audit, light and dark, computer and phone"
+   :requires [[auto-build.project.chantier :as chantier]]
    :task
    (do
-     (shell "clojure -M:portfolio")
+     (apply shell (chantier/clojure-cmd "." ["clojure" "-M:portfolio"]))
      (shell
       "node tools/audit.mjs target/portfolio/audit.json target/audit-report.json --fail-on-threshold"))}
   prod
@@ -126,7 +127,9 @@
    :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
    :task (exit (ship/promote level1-header "." path))}
   prop-test {:doc "Property tests (test/prop) with clj, a part of gha and not of bp"
-             :task (shell "clojure -M:clj-test-runner:test-prop")}
+             :requires [[auto-build.project.chantier :as chantier]]
+             :task (apply shell
+                          (chantier/clojure-cmd "." ["clojure" "-M:clj-test-runner:test-prop"]))}
   repl {:doc "Clojure repl"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
