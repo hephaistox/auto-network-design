@@ -179,7 +179,8 @@
     :preuve
     "env/portfolio/src/auto_network_design/portfolio.clj, pages : trois pages (réseaux, simulations, lois et règles), chaque fonctionnalité dans ses états ; bb portfolio les ouvre sans serveur ; bb portfolio-check, dans bb gha, échoue si une loi ou une règle y manque et sur un défaut d'accessibilité (REQ-NFR-007)"
     :le "2026-12-28"
-    :avis {:verdict :accord
+    :avis {:commentaire "auto-network-design, auto-opti devrait tenir cette règle"
+           :verdict :accord
            :le "2026-12-28"
            :lu "5bf56a993eb7"}
     :raison
@@ -217,7 +218,7 @@
     "release.yml : tâche « vulnerabilities » (bb vulns) exigée par « needs », puis étape « No unused dependency delivered » (bb deps-used), avant de publier"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "8d095db45102"}
     :raison
     "Avant d'arriver sur la branche d'intégration, chaque commit passe bb deps-used, qui refuse une dépendance livrée inutile, et, s'il touche aux dépendances, bb vulns, qui cherche les failles"
@@ -229,7 +230,7 @@
     "deps.edn et bb.edn, :mvn/repos : miroir de Maven Central, Maven Central en secours ; .github/workflows/ : cache des dépendances, et trois essais, après 30 puis 60 s"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "2a5a2f60d550"}
     :raison
     "Les téléchargements de la chaîne sont réessayés après un délai croissant, et les dépendances gardées en cache d'un passage à l'autre ; bb.edn déclare un miroir de Maven Central, l'original en secours"
@@ -265,7 +266,7 @@
     "Jeton du dépôt en lecture seule par défaut, lu par l'API de GitHub le 2026-12-24 ; chaque job des workflows déclare ses droits"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "881e2053ec66"}
     :raison
     "Le réglage du dépôt donne au jeton de la chaîne la lecture seule par défaut ; les workflows déclarent les droits de leurs tâches"
@@ -311,7 +312,7 @@
     "Relecture du 2026-12-24 : moteur, file d'événements et tri viennent d'auto-sim, l'arrondi de clojure.math ; auto-core et auto-sim n'offrent rien pour le journal du déroulé, texte propre au métier (recherche dans leurs sources)"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "4a3fb5e726cf"}
     :raison
     "Une fonction qui relève d'une bibliothèque de l'organisation est prise dans cette bibliothèque, au besoin complétée pour le projet ; le projet ne dépend que de projets placés avant lui"
@@ -334,7 +335,7 @@
     ".github/workflows/commit_validation.yml, à chaque push sur une branche, quels que soient les fichiers touchés : bb gha (formatage, lint, tests clj et cljs, dépendances utilisées)"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "6bcd9bbadfea"}
     :raison
     "À chaque envoi sur une branche de travail, quels que soient les fichiers touchés, commit_validation.yml ne lance que bb gha, la même tâche que sur le poste : formatage, lint et tests automatisés ; aucun test long n'en est sorti"
@@ -532,7 +533,7 @@
    "REQ-EXP-002" {:titre "Licence des ressources livrées"
                   :statut :sans-objet
                   :avis {:verdict :accord
-                         :le "2026-12-26"
+                         :le "2026-12-28"
                          :lu "f546a41b7e88"}
                   :raison "Le projet ne livre aucun fichier d'image, d'icône, de police ni de son"
                   :le "2026-12-26"
@@ -598,7 +599,7 @@
     "docs.yml, appelé par release.yml : bb docs publie les modèles de specs/ sur gh-pages, que sert GitHub Pages ; specy convert --strict réussit sur les quatre (2026-12-24) ; aucune version n'est encore publiée"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "1b8f6e7613c2"}
     :raison
     "À chaque livraison, la chaîne publie les spécifications sur GitHub Pages, en pages lisibles sans outil, avec la documentation du projet"
@@ -610,7 +611,7 @@
     "docs.yml : bb docs lit src/ avec codox, au même endroit que les spécifications ; lien vers chaque source par :source-uri ; génération essayée le 2026-12-24"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "1b1ba1f91725"}
     :raison
     "À chaque livraison, la chaîne publie la documentation tirée du code par codox, à côté des spécifications, avec un lien vers chaque source"
@@ -794,7 +795,7 @@
     "Recherche de secrets et protection des envois de GitHub, actives sur le dépôt, sans alerte (lu par l'API le 2026-12-24)"
     :le "2026-12-24"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "de150fba7159"}
     :raison
     "Aucun secret dans le dépôt ni dans ce qui est livré, et un secret reconnu est refusé avant d'arriver sur GitHub : par bb la, et par GitHub quand le dépôt est public"
