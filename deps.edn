@@ -33,7 +33,7 @@
               :extra-paths ["test/prop"]
               :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/prop"]}}
  ;; Network Design ne dépend QUE d'auto-sim (REQ-NFR-004) ; auto-opti arrive en transitif (façade auto-sim.alea).
- :deps {com.github.hephaistox/auto-sim {:git/sha "2fa1819449cfc65c7c064ccc614fff680e42ae72"
+ :deps {com.github.hephaistox/auto-sim {:git/sha "c43e1f8514e81d2495f96fd7e9f59fa5223931d2"
                                         :hephaistox/dir "../auto_sim"}}
  ;; Google's mirror slows robots less than Maven Central, kept as a second source (socle:REQ-CHD-011)
  :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
