@@ -5,14 +5,14 @@
 # application), to that very commit, by a fast-forward: the commit validated is the one that arrives, not validated
 # again there (auto-build:REQ-SOC-002, socle:REQ-MAJ-005, socle:REQ-MAJ-006). When the branch moved meanwhile, the
 # pull request is rebased and validated again.
-# Needs GH_TOKEN, and the permissions contents, pull-requests and actions in writing.
+# Needs GH_TOKEN, and the permissions contents, pull-requests, actions and statuses in writing, checks in reading.
 set -euo pipefail
 pr=$1
 repo=$GITHUB_REPOSITORY
 target=$(gh repo view "$repo" --json defaultBranchRef -q .defaultBranchRef.name)
 branch=$(gh pr view "$pr" -R "$repo" --json headRefName -q .headRefName)
 
-has_workflow() { gh api "repos/$repo/contents/.github/workflows/$1.yml?ref=$target" --silent 2>/dev/null; }
+has_workflow() { gh api "repos/$repo/contents/.github/workflows/$1.yml?ref=$target" --silent 2> /dev/null; }
 checks=()
 for w in commit_validation deps_check vulnerabilities audit links; do if has_workflow "$w"; then checks+=("$w"); fi; done
 
@@ -26,6 +26,27 @@ state() {
 
 # How many commits of the integration branch the commit $1 does not have: 0 when the branch did not move
 behind() { gh api "repos/$repo/compare/$target...$1" -q .behind_by; }
+
+# Writes, as a status of the commit $1, the result of each check the rule of the integration branch requires. GitHub does
+# not count, for that rule, the job of a workflow started by hand, though it succeeded; it counts a status. Only a check
+# that succeeded on this very commit gets one. Without a rule, or when it can't be read, nothing is written.
+report_required() {
+  local required name result conclusion url
+  required=$(gh api "repos/$repo/rules/branches/$target" \
+    -q '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context' 2> /dev/null) || return 0
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    result=$(CHECK=$name gh api "repos/$repo/commits/$1/check-runs?per_page=100" \
+      -q '[.check_runs[] | select(.name == env.CHECK)] | sort_by(.started_at) | last | "\(.conclusion) \(.html_url)"') || result=''
+    read -r conclusion url <<< "$result" || true
+    if [ "$conclusion" != success ]; then
+      echo "::warning::$name, required on $target, has not succeeded on $1"
+    elif ! gh api -X POST "repos/$repo/statuses/$1" -f state=success -f context="$name" -f target_url="$url" \
+      -f description='Succeeded on this commit, started by hand' --silent; then
+      echo "::warning::the result of $name could not be written on $1"
+    fi
+  done <<< "$required"
+}
 
 for _ in 1 2 3; do
   refusal=''
@@ -43,12 +64,17 @@ for _ in 1 2 3; do
       case "$s" in
         success | skipped | neutral) ;;
         '' | queued | in_progress | waiting | pending | requested) left="$left $w" ;;
-        *) echo "::error::$w: $s on $sha, the pull request #$pr stays open"; exit 1 ;;
+        *)
+          echo "::error::$w: $s on $sha, the pull request #$pr stays open"; exit 1
+          ;;
       esac
     done
     [ -n "$left" ] || break
   done
-  [ -z "$left" ] || { echo "::error::not over after an hour:$left"; exit 1; }
+  [ -z "$left" ] || {
+    echo "::error::not over after an hour:$left"; exit 1
+  }
+  report_required "$sha"
   # Not forced: refused unless it is a fast-forward. Through the API: a git push with this token is refused when a
   # commit changes a workflow, moving the branch is not.
   if [ "$(behind "$sha")" = 0 ] \
@@ -56,7 +82,7 @@ for _ in 1 2 3; do
     echo "$target is on $sha"
     gh api -X DELETE "repos/$repo/git/refs/heads/$branch" --silent || true
     # Moved with the token of a workflow, the branch starts none: what follows a commit is started by hand
-    for w in documentation deploy_prod; do
+    for w in documentation docs deploy_prod long_tests; do
       if has_workflow "$w"; then gh workflow run "$w.yml" --ref "$target" -R "$repo"; fi
     done
     exit 0

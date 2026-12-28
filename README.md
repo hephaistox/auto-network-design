@@ -33,12 +33,12 @@ La spécification complète (PRD, domaine, sysreq, archi) est dans `specs/`.
 Les commandes ont le même nom dans chaque projet de l'organisation (`bb tasks` les liste) :
 
 ```bash
-bb try                    # essai à la main : un REPL
+bb local                  # essai à la main : un REPL
 bb bp                     # tests rapides : bb format, bb lint, bb test
 bb prop-test              # tests par propriété, sur la JVM ; bb cljs-node-test les lance aussi sous Node.js
 bb gha                    # tous les contrôles, exactement ce que lance « Commit validation » : un nouveau s'y ajoute
-bb claude-ship -m "…"     # livre sur main : un seul commit, bb bp, puis les contrôles de GitHub
-bb claude-release <v>     # publie une version, candidate d'abord
+bb la -m "…"              # livre : un seul commit, bb bp, contrôles de GitHub sur une branche, puis main avance dessus
+bb prod 1.2.3             # pose une version sur le commit de main, une fois essayé
 ```
 
 `specs/socle.edn` classe chaque règle du [socle](https://github.com/hephaistox/auto-socle) : tenue, ou en écart avec son issue.

@@ -1,30 +1,21 @@
-{:deps {com.github.hephaistox/auto-build {:git/sha "8a2bd473642674df8290f7258464d5881fa7d3c2"}}
+{:deps {com.github.hephaistox/auto-build {:git/sha "e46ceb4664ebe8048e10fdedd344099482167ba3"}}
  :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
              "maven-central" {:url "https://repo1.maven.org/maven2/"}}
  :paths []
  :tasks
  {:init (do
-          ;; Every internal consumer, applications included, read by deploy, claude-ship and tidy: none pins it yet
+          ;; Every internal consumer, applications included, read by deploy, prod and tidy: none pins it yet
           (def release-consumers
             {:coordinate "com.github.hephaistox/auto-network-design"
              :consumers []})
-          ;; The path of a commit, read by claude-ship
+          ;; The path of a commit, read by la and prod
           (def path
             {:kind :library
              :checks ["Commit validation" "Vulnerabilities" "Dependencies up to date"]
              :release release-consumers}))
   :requires [[auto-build.os.exit-codes] [auto-build.os.exiting :refer [exit]]]
-  bp {:doc "Fast tests before pushing, run by claude-ship: the rest is tested on GitHub"
+  bp {:doc "Fast tests before pushing, run by la: the rest is tested on GitHub"
       :task (do (shell "bb format") (shell "bb lint") (shell "bb test"))}
-  claude-release
-  {:doc "Publish a version, candidate 1.2.3-rc.1 or final 1.2.3, by the Release workflow"
-   :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
-   :task (exit (ship/release level1-header "."))}
-  claude-ship
-  {:doc
-   "Deliver the work: one commit, tested, pushed on main, validated; with a version, up to its publication"
-   :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
-   :task (exit (ship/ship level1-header "." path))}
   clean {:doc "Clean temporary files"
          :requires [[auto-build.tasks.clean :as task-clean]
                     [auto-build.echo :refer [level1-header]]]
@@ -42,7 +33,7 @@
            (build-clj-test/clj-test level1-header "." "clj-test-runner" (current-task) ["test-clj"])
            exit)}
   cljs-browser-test
-  {:doc "Test with cljs in browser"
+  {:doc "Test with cljs in a browser, by hand: the chain runs these tests under Node.js only"
    :requires [[auto-build.tasks.cljs-browser-test :as build-cljs-browser]
               [auto-build.echo :refer [level1-header]]]
    :task (->
@@ -57,12 +48,11 @@
   copy {:doc "Copy files from source projects (as defined in ext_src.edn)"
         :requires [[auto-build.tasks.copy :as tc] [auto-build.echo :refer [level1-header]]]
         :task (tc/run level1-header "ext_src.edn")}
-  deploy
-  {:doc
-   "Publish a version, by the Release workflow: candidate <v>-rc.<n> first, then <v> on its commit"
-   :requires [[auto-build.tasks.deploy :as task-deploy] [auto-build.echo :refer [level1-header]]]
-   :task (-> (task-deploy/deploy level1-header "." "main" (current-task) release-consumers)
-             exit)}
+  deploy {:doc "Tag a version, by the Release workflow only, started by `bb prod`"
+          :requires [[auto-build.tasks.deploy :as task-deploy]
+                     [auto-build.echo :refer [level1-header]]]
+          :task (-> (task-deploy/deploy level1-header "." "main" (current-task) release-consumers)
+                    exit)}
   deps
   {:doc
    "Upgrade dependencies: hephaistox pins on their main, clojure ones and tools published since 7 days (at once with --security), shadow-cljs npm on its jar"
@@ -84,10 +74,12 @@
                         [auto-build.echo :refer [level1-header]]]
              :task (-> (build-deps-used/deps-used level1-header "." ["src"])
                        exit)}
-  docs {:doc "Docs"
-        :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
-        :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" "codox")
-                  exit)}
+  docs
+  {:doc
+   "Publish the documentation of a commit, the only one online; run by the Documentation workflow each time main moves"
+   :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
+   :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" "codox")
+             exit)}
   format {:doc "Format"
           :requires [[auto-build.tasks.formatting :as task-format]
                      [auto-build.echo :refer [level1-header]]]
@@ -102,15 +94,20 @@
                              "bb prop-test"
                              "bb cljs-node-test all -v"
                              "bb deps-used"]))}
-  heph-info {:doc "Hephaistox project info"
-             :requires [[auto-build.tasks.heph-info :as heph-info]
-                        [auto-build.echo :refer [level1-header]]]
-             :task (-> (heph-info/heph-info level1-header (current-task) ".")
-                       exit)}
+  la {:doc "Deliver the work: tested, validated on a branch, then on main, a release candidate"
+      :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
+      :task (exit (ship/ship level1-header "." path))}
   lint {:doc "Lint"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
         :task (-> (task-lint/lint level1-header ["src" "test"] "." (current-task))
                   exit)}
+  local {:doc "Try by hand, before delivering: a REPL"
+         :task (shell "bb repl")}
+  prod
+  {:doc
+   "Release: `bb prod 1.2.3` tags the current commit of main, once every project using it runs it in production"
+   :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
+   :task (exit (ship/promote level1-header "." path))}
   prop-test {:doc "Property tests (test/prop) with clj, a part of gha and not of bp"
              :task (shell "clojure -M:clj-test-runner:test-prop")}
   repl {:doc "Clojure repl"
@@ -133,8 +130,6 @@
    :requires [[auto-build.tasks.tidy :as build-tidy] [auto-build.echo :refer [level1-header]]]
    :task (-> (build-tidy/tidy level1-header "." "main" ["gh-pages"] release-consumers)
              exit)}
-  try {:doc "Try by hand, before delivering: a REPL"
-       :task (shell "bb repl")}
   vulns {:doc "Fail when a dependency has a published vulnerability of critical or high severity"
          :requires [[auto-build.tasks.vulns :as build-vulns]
                     [auto-build.echo :refer [level1-header]]]
