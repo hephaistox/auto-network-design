@@ -53,33 +53,28 @@
                      [auto-build.echo :refer [level1-header]]]
           :task (-> (task-deploy/deploy level1-header "." "main" (current-task) release-consumers)
                     exit)}
-  deps
-  {:doc
-   "Upgrade dependencies: hephaistox pins on their main, clojure ones and tools published since 7 days (at once with --security), shadow-cljs npm on its jar"
-   :requires [[auto-build.tasks.maintenance :as maintenance]
-              [auto-build.echo :refer [level1-header]]]
-   :task (-> (maintenance/upgrade level1-header
-                                  "."
-                                  (boolean (some #{"--security" "-s"} *command-line-args*)))
-             exit)}
-  deps-check
-  {:doc
-   "Dependencies up to date for main: hephaistox pins, no local one, shadow-cljs, socle references and registry"
-   :requires [[auto-build.tasks.maintenance :as maintenance]
-              [auto-build.echo :refer [level1-header]]]
-   :task (-> (or (maintenance/check level1-header ".") 0)
-             exit)}
+  deps {:doc
+        "Upgrade dependencies: hephaistox pins, clojure, tools of 7 days (at once with --security)"
+        :requires [[auto-build.tasks.maintenance :as maintenance]
+                   [auto-build.echo :refer [level1-header]]]
+        :task (-> (maintenance/upgrade level1-header
+                                       "."
+                                       (boolean (some #{"--security" "-s"} *command-line-args*)))
+                  exit)}
+  deps-check {:doc "Dependencies up to date for main, and every requirement of the socle classified"
+              :requires [[auto-build.tasks.maintenance :as maintenance]
+                         [auto-build.echo :refer [level1-header]]]
+              :task (-> (or (maintenance/check level1-header ".") 0)
+                        exit)}
   deps-used {:doc "Fail when a delivered dependency is not used by the code"
              :requires [[auto-build.tasks.deps-used :as build-deps-used]
                         [auto-build.echo :refer [level1-header]]]
              :task (-> (build-deps-used/deps-used level1-header "." ["src"])
                        exit)}
-  docs
-  {:doc
-   "Publish the documentation of a commit, the only one online; run by the Documentation workflow each time main moves"
-   :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
-   :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" "codox")
-             exit)}
+  docs {:doc "Publish the documentation of a commit; run by « Documentation » each time main moves"
+        :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
+        :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" "codox")
+                  exit)}
   format {:doc "Format"
           :requires [[auto-build.tasks.formatting :as task-format]
                      [auto-build.echo :refer [level1-header]]]
@@ -107,25 +102,21 @@
   local {:doc "Try by hand, before delivering: a REPL"
          :task (shell "bb repl")}
   portfolio
-  {:doc
-   "Portfolio of the features whose result can be seen, each in its states: writes its pages, and opens them"
+  {:doc "Portfolio of the features whose result can be seen: writes its pages, and opens them"
    :requires [[auto-build.project.chantier :as chantier] [babashka.fs :as fs]]
    :task (do (apply shell (chantier/clojure-cmd "." ["clojure" "-M:portfolio"]))
              (shell (if (fs/which "open") "open" "xdg-open") "target/portfolio/index.html"))}
   portfolio-check
-  {:doc
-   "Every page of the portfolio in a real Chrome: nothing missing nor impossible to draw, then its axe audit, light and dark, computer and phone"
+  {:doc "Every page of the portfolio in a real Chrome: drawn, nothing missing, then its axe audit"
    :requires [[auto-build.project.chantier :as chantier]]
    :task
    (do
      (apply shell (chantier/clojure-cmd "." ["clojure" "-M:portfolio"]))
      (shell
       "node tools/audit.mjs target/portfolio/audit.json target/audit-report.json --fail-on-threshold"))}
-  prod
-  {:doc
-   "Release: `bb prod 1.2.3` tags the current commit of main, once every project using it runs it in production"
-   :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
-   :task (exit (ship/promote level1-header "." path))}
+  prod {:doc "Release: `bb prod 1.2.3` tags the current commit of main, once its users run it"
+        :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
+        :task (exit (ship/promote level1-header "." path))}
   prop-test {:doc "Property tests (test/prop) with clj, a part of gha and not of bp"
              :requires [[auto-build.project.chantier :as chantier]]
              :task (apply shell

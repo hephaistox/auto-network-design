@@ -38,7 +38,8 @@ bb local                  # essai à la main : un REPL
 bb bp                     # tests rapides : bb format, bb lint, bb test
 bb prop-test              # tests par propriété, sur la JVM ; bb cljs-node-test les lance aussi sous Node.js
 bb portfolio              # ouvre le catalogue : réseaux, simulations, lois et règles, chacun dans ses états
-bb portfolio-check        # chaque page du catalogue dans Chrome, avec son contrôle d'accessibilité
+bb portfolio-check        # chaque page du catalogue dans Chrome : rien d'absent ni d'impossible à dessiner, accessibilité en clair et sombre, ordinateur et téléphone
+bb deps                   # met à jour auto-build, les bibliothèques et les outils publiés depuis 7 jours, tout de suite avec --security
 bb resources              # refuse une image, une police ou un son absent de la liste « Ressources » plus bas
 bb gha                    # tous les contrôles, exactement ce que lance « Commit validation » : un nouveau s'y ajoute
 bb la -m "…"              # livre : un seul commit, bb bp, contrôles de GitHub sur une branche, puis main avance dessus
