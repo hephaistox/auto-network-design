@@ -74,10 +74,13 @@
     :statut :tenue
     :preuve
     "bb deploy, dans release.yml, refuse une version selon version-findings (issues et pull requests « bloquant », workflows, label absent ; auto-build, version-findings-test) ; le label « bloquant » existe dans le dépôt"
+    :le "2027-01-01"
+    :avis {:verdict :accord
+           :le "2027-01-01"
+           :lu "25a448ebc790"}
     :raison
     "La publication est refusée tant qu'il reste une issue ou une pull request « bloquant », ou un workflow en échec"
-    :le "2027-01-01"
-    :lu "16434e6c20fe" :avis {:verdict :accord, :le "2027-01-01", :lu "25a448ebc790"}}
+    :lu "16434e6c20fe"}
    "REQ-BIB-009"
    {:titre "Version publiée seulement quand tous les consommateurs internes ont validé son commit"
     :statut :tenue
@@ -295,10 +298,13 @@
     :statut :tenue
     :preuve
     "`bb prod` lance le workflow Release et le suit ; `bb deploy` et `bb docs` refusent de publier hors de la chaîne (auto-build:REQ-PUB-010, auto-build:REQ-DOC-012)"
+    :le "2027-01-01"
+    :avis {:verdict :accord
+           :le "2027-01-01"
+           :lu "55fbcb94bf61"}
     :raison
     "Déployer, publier une version et publier la documentation se font dans la chaîne ; une commande du poste ne fait que le demander et en suivre le résultat"
-    :le "2027-01-01"
-    :lu "878a3d637123" :avis {:verdict :accord, :le "2027-01-01", :lu "55fbcb94bf61"}}
+    :lu "878a3d637123"}
    "REQ-COD-001"
    {:titre "Code sans historique des modifications"
     :statut :tenue
