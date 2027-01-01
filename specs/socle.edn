@@ -77,7 +77,7 @@
     :raison
     "La publication est refusée tant qu'il reste une issue ou une pull request « bloquant », ou un workflow en échec"
     :le "2027-01-01"
-    :lu "16434e6c20fe"}
+    :lu "16434e6c20fe" :avis {:verdict :accord, :le "2027-01-01", :lu "25a448ebc790"}}
    "REQ-BIB-009"
    {:titre "Version publiée seulement quand tous les consommateurs internes ont validé son commit"
     :statut :tenue
@@ -298,7 +298,7 @@
     :raison
     "Déployer, publier une version et publier la documentation se font dans la chaîne ; une commande du poste ne fait que le demander et en suivre le résultat"
     :le "2027-01-01"
-    :lu "878a3d637123"}
+    :lu "878a3d637123" :avis {:verdict :accord, :le "2027-01-01", :lu "55fbcb94bf61"}}
    "REQ-COD-001"
    {:titre "Code sans historique des modifications"
     :statut :tenue
