@@ -542,6 +542,26 @@
     :raison
     "Le commit qui termine une issue la nomme par « Closes », et sa livraison sur la branche d'intégration la ferme"
     :lu "9b9999c12720"}
+   "REQ-DPT-021"
+   {:titre "Serveurs d'un poste propres à chaque clone"
+    :statut :ecart
+    :issue 37
+    :le "2027-01-01"
+    :detail
+    "Ports fixes : 7004 (`bb repl`), 8290 et 7002 (shadow-cljs, `bb cljs-browser-test`), ce dernier pris aussi par auto_sim et auto_core"
+    :raison
+    "Chaque clone a ses propres serveurs et bases de données : données gardées dans le clone et refaites depuis le dépôt, ports qu'aucun autre clone n'occupe"
+    :lu "391ceae17506"}
+   "REQ-DPT-022"
+   {:titre "Rien ne tourne après la commande"
+    :statut :ecart
+    :issue 37
+    :le "2027-01-01"
+    :detail
+    "tools/audit.mjs n'arrête ses Chrome qu'à l'événement « exit », absent quand node reçoit SIGINT ou SIGTERM ; après un arrêt brutal, rien n'est repris au lancement suivant, ni le REPL ni shadow-cljs"
+    :raison
+    "Une commande finie, interrompue ou en échec ne laisse tourner aucun programme qu'elle a lancé ; après un arrêt brutal, le lancement suivant arrête ce qui reste"
+    :lu "f3875362f693"}
    "REQ-EXP-002" {:titre "Licence des ressources livrées"
                   :statut :sans-objet
                   :avis {:verdict :accord
